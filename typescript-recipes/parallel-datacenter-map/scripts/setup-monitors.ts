@@ -25,9 +25,9 @@ async function createMonitor(def: (typeof MONITOR_DEFS)[number]) {
   const body = {
     type: "event_stream",
     frequency: def.frequency,
+    processor: def.processor,
     settings: {
       query: def.query,
-      processor: def.processor,
       output_schema: MONITOR_OUTPUT_SCHEMA,
     },
     metadata,
@@ -63,6 +63,7 @@ async function main() {
       class: string;
       query: string;
       frequency: string;
+      processor: string;
       region?: string;
       facilityCode?: string;
       states?: string[];
@@ -79,6 +80,7 @@ async function main() {
         class: def.class,
         query: def.query,
         frequency: def.frequency,
+        processor: def.processor,
         region: def.region,
         facilityCode: def.facilityCode,
         states: def.states,

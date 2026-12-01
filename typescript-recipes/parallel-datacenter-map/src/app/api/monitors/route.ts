@@ -120,7 +120,7 @@ export async function GET() {
       name: info.name,
       class: info.class,
       query: info.query,
-      frequency: info.frequency || "1h",
+      frequency: info.frequency || "1d",
       region: info.region,
       facilityCode: info.facilityCode,
       states: info.states,

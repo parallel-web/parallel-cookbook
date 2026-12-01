@@ -1,12 +1,14 @@
 /**
  * Creates snapshot monitors for all enrichment runs.
- * Each monitor watches one facility's enrichment for changes daily (1d).
+ * Each monitor re-verifies one facility's enrichment on SNAPSHOT_FREQUENCY (weekly)
+ * and reports field-level changes.
  * Uses v2 run IDs (most complete enrichment).
  *
  * Usage: npx tsx scripts/create-snapshots.ts
  */
 
 import * as fs from "fs";
+import { SNAPSHOT_FREQUENCY, SNAPSHOT_PROCESSOR } from "./monitor-configs";
 
 const API_KEY =
   process.env.PARALLEL_API_KEY;
@@ -40,8 +42,8 @@ async function createSnapshotMonitor(
     },
     body: JSON.stringify({
       type: "snapshot",
-      frequency: "1d",
-      processor: "base",
+      frequency: SNAPSHOT_FREQUENCY,
+      processor: SNAPSHOT_PROCESSOR,
       settings: { task_run_id: taskRunId },
       webhook: {
         url: WEBHOOK_URL,

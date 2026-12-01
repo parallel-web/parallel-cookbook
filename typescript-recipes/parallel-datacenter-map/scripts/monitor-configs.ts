@@ -11,6 +11,22 @@ export interface MonitorDef {
 }
 
 /**
+ * Cadence and processor defaults.
+ *
+ * Monitor executions are billed per run, so frequency is the main cost lever.
+ * Datacenter news (utility filings, zoning votes, ownership changes) moves on a
+ * daily news cycle, so the event-stream monitors run daily ("1d"). Facility
+ * fields such as capacity, status, and tier change over months, so snapshot
+ * re-verification runs weekly ("1w"). Processor follows query scope: `base` for
+ * wide region and discovery queries, `lite` for single-facility queries.
+ *
+ * To change these on monitors that already exist, edit them here and run
+ * `scripts/retune-monitors.ts`, which updates each monitor in place.
+ */
+export const SNAPSHOT_FREQUENCY = "1w";
+export const SNAPSHOT_PROCESSOR = "base";
+
+/**
  * Structured output schema for all monitors.
  * Every detected event comes back with a classified category.
  */
@@ -101,7 +117,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Loudoun and Prince William County, Virginia",
       "Dominion Energy interconnection and large-load filings, SCC transmission approvals, county zoning and special-exception votes"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Northern Virginia",
     states: ["VA"],
@@ -114,7 +130,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Georgia (metro Atlanta, Fayette, Coweta, DeKalb counties)",
       "Georgia Power interconnection actions, county rezoning approvals and denials, development moratoria"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Atlanta, GA",
     states: ["GA"],
@@ -127,7 +143,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "central Ohio (New Albany, Columbus, Licking County, Etna Township)",
       "AEP Ohio power agreements and tariff disputes, township zoning bans, statewide moratorium legislation"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Central Ohio",
     states: ["OH"],
@@ -140,7 +156,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "metro Phoenix and Maricopa County, Arizona",
       "APS and SRP power capacity, groundwater restrictions, municipal water-use caps for data centers, Pinal County developments"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Phoenix, AZ",
     states: ["AZ"],
@@ -153,7 +169,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Utah (Eagle Mountain, Salt Lake City corridor, West Jordan)",
       "Rocky Mountain Power load commitments, municipal water and power approvals, West Valley and Iron County permits"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Utah",
     states: ["UT"],
@@ -166,7 +182,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Texas",
       "ERCOT large-load interconnection rules and Batch Zero process, grid-reliability legislation, PUCT actions, municipal approvals in Dallas, San Antonio, and Red Oak"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Texas",
     states: ["TX"],
@@ -179,7 +195,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Washington and Oregon (Seattle, Hillsboro, Quincy, The Dalles)",
       "Seattle municipal moratoria, BPA and PSE power constraints, Bonneville Power Administration capacity, Oregon permitting"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Pacific Northwest",
     states: ["WA", "OR"],
@@ -192,7 +208,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Florida",
       "county moratoria and rezoning freezes (Citrus, Palm Coast, Flagler, Lake), FPL power agreements, hurricane resilience requirements"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Florida",
     states: ["FL"],
@@ -207,7 +223,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Northern California (Silicon Valley, Santa Clara, Sacramento, Stockton)",
       "PG&E power capacity and interconnection, CPUC filings, Santa Clara city approvals, Bay Area environmental review"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Northern California",
     states: ["CA"],
@@ -220,7 +236,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Southern California (Los Angeles, Inland Empire, San Diego)",
       "SCE and LADWP power capacity, SCAQMD air quality permits, water restrictions, Riverside and San Bernardino county approvals"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Southern California",
     states: ["CA"],
@@ -233,7 +249,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Illinois (Chicago, Elk Grove Village, Aurora, Joliet)",
       "ComEd power capacity and interconnection, Cook and DuPage county approvals, Illinois tax incentive programs"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Chicago, IL",
     states: ["IL"],
@@ -246,7 +262,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "New Jersey and New York",
       "PSE&G and ConEd interconnection capacity, NJ Board of Public Utilities filings, NYC and Newark zoning, New York State moratorium proposals"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "New York Metro",
     states: ["NJ", "NY"],
@@ -259,7 +275,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "New England (Massachusetts, Connecticut, New Hampshire)",
       "Eversource and National Grid power capacity, Boston-area and Hartford zoning, Maine renewable-powered DC proposals"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "New England",
     states: ["MA", "CT", "NH", "ME", "RI", "VT"],
@@ -272,7 +288,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Minnesota (Minneapolis, Shakopee, Chaska)",
       "Xcel Energy power capacity, Shakopee and Scott County approvals, Minnesota legislative actions on data centers"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Minnesota",
     states: ["MN"],
@@ -285,7 +301,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Michigan (Detroit, Grand Rapids, West Michigan)",
       "DTE Energy and Consumers Energy power capacity, county economic incentives, Michigan Strategic Fund approvals"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Michigan",
     states: ["MI"],
@@ -298,7 +314,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Kentucky (Louisville, Lexington, Bowling Green)",
       "LG&E and KU power agreements, Kentucky economic development incentives, TVA-connected sites"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Kentucky",
     states: ["KY"],
@@ -311,7 +327,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Nevada (Las Vegas, Reno, Henderson)",
       "NV Energy power capacity, Southern Nevada Water Authority restrictions, Clark County approvals, Switch and other operator expansions"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Nevada",
     states: ["NV"],
@@ -324,7 +340,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Maryland and Washington DC metro (Prince George's County, Frederick, Loudoun adjacent)",
       "BGE and Pepco power capacity, PJM interconnection for MD sites, county zoning, Frederick County data center ordinances"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "DC Metro",
     states: ["MD", "DC", "DE"],
@@ -337,7 +353,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Tennessee (Nashville, Clarksville, Chattanooga)",
       "TVA power agreements and industrial rates, Clarksville campus developments, state economic incentives"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Tennessee",
     states: ["TN"],
@@ -350,7 +366,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "the central Midwest (Missouri, Kansas, Nebraska, Iowa)",
       "Evergy and MidAmerican Energy power capacity, Kansas City metro approvals, Iowa and Nebraska economic incentives"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Central Midwest",
     states: ["MO", "KS", "NE", "IA"],
@@ -363,7 +379,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "North and South Carolina",
       "Duke Energy power capacity and interconnection, Charlotte and Raleigh-Durham area approvals, Stokes County and rural county rezoning controversies"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Carolinas",
     states: ["NC", "SC"],
@@ -376,7 +392,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Colorado (Denver, Aurora, Colorado Springs)",
       "Xcel Energy power capacity, Aurora and Douglas County approvals, Colorado water court filings"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Colorado",
     states: ["CO"],
@@ -389,7 +405,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "Pennsylvania (Philadelphia, Lehigh Valley, Pittsburgh)",
       "PECO and PPL Electric power capacity, Lehigh Valley zoning, Pennsylvania economic incentive programs"
     ),
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "Pennsylvania",
     states: ["PA"],
@@ -406,8 +422,8 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "QTS Data Centers Cedar Rapids, Iowa campus",
       "Alliant Energy and ITC Midwest power agreements, Linn County approvals, construction progress"
     ),
-    frequency: "1h",
-    processor: "base",
+    frequency: "1d",
+    processor: "lite",
     facilityCode: "QTS-CR",
     region: "Iowa",
     states: ["IA"],
@@ -420,8 +436,8 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "QTS Data Centers New Albany, Ohio campus expansion",
       "AEP Ohio power agreements, New Albany and Licking County zoning, construction milestones"
     ),
-    frequency: "1h",
-    processor: "base",
+    frequency: "1d",
+    processor: "lite",
     facilityCode: "QTS-NA",
     region: "Central Ohio",
     states: ["OH"],
@@ -434,8 +450,8 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "QTS Data Centers Eagle Mountain, Utah campus",
       "Rocky Mountain Power commitments, Eagle Mountain City water rights and municipal actions"
     ),
-    frequency: "1h",
-    processor: "base",
+    frequency: "1d",
+    processor: "lite",
     facilityCode: "QTS-EM",
     region: "Utah",
     states: ["UT"],
@@ -448,8 +464,8 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "QTS Data Centers Manassas, Virginia expansion",
       "Prince William County zoning votes, Dominion Energy interconnection filings, community opposition"
     ),
-    frequency: "1h",
-    processor: "base",
+    frequency: "1d",
+    processor: "lite",
     facilityCode: "QTS-MAN",
     region: "Northern Virginia",
     states: ["VA"],
@@ -462,8 +478,8 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "QTS Data Centers Fayetteville and Atlanta, Georgia campuses",
       "Fayette County rezoning, Georgia Power interconnection, local government actions"
     ),
-    frequency: "1h",
-    processor: "base",
+    frequency: "1d",
+    processor: "lite",
     facilityCode: "QTS-FAY",
     region: "Atlanta, GA",
     states: ["GA"],
@@ -476,8 +492,8 @@ export const MONITOR_DEFS: MonitorDef[] = [
       "QTS Data Centers Aurora, Colorado campus expansion",
       "Xcel Energy power agreements, Aurora city approvals, construction milestones"
     ),
-    frequency: "1h",
-    processor: "base",
+    frequency: "1d",
+    processor: "lite",
     facilityCode: "QTS-AUR",
     region: "Colorado",
     states: ["CO"],
@@ -492,7 +508,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
     class: "discovery",
     query:
       "Newly disclosed or rumored hyperscale data center projects in the U.S.: large land assemblies (500+ acres), new substation load studies, county rezoning filings consistent with 200MW+ campuses, and reports of hyperscaler site selection activity where no operator has confirmed. Include brownfield or failed-industrial sites with grid access being repurposed for data centers.",
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "National",
   },
@@ -502,7 +518,7 @@ export const MONITOR_DEFS: MonitorDef[] = [
     class: "discovery",
     query:
       "U.S. regions newly attracting data center investment due to available power: utility announcements of large-load data center customers, new generation (gas, nuclear, SMR) tied to data center campuses, and secondary markets (Louisiana, Mississippi, Indiana, Wyoming, Alabama, Idaho, Wisconsin) seeing their first large-scale data center proposals or groundbreakings.",
-    frequency: "1h",
+    frequency: "1d",
     processor: "base",
     region: "National",
   },

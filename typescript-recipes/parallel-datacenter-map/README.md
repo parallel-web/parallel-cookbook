@@ -47,8 +47,10 @@ A second Task API pass classifies each facility's AI profile and community/resou
 
 ### 4. Monitor the web — `setup-monitors.ts` + `create-snapshots.ts`
 
-- **31 event-stream monitors** watch for datacenter developments — power-grid changes, zoning decisions, ownership transfers, community opposition, new-site discovery — returning classified, cited events.
-- **200 daily snapshot monitors** re-verify facility fields once a day and surface field-level changes as diffs (with the re-verification's own reasoning + sources).
+- **31 event-stream monitors** check daily for datacenter developments — power-grid changes, zoning decisions, ownership transfers, community opposition, new-site discovery — returning classified, cited events.
+- **200 weekly snapshot monitors** re-verify facility fields once a week and surface field-level changes as diffs (with the re-verification's own reasoning + sources).
+
+Monitor runs are billed per execution, so cadence is the main cost lever. Datacenter news moves on a daily cycle and facility fields change over months, so the defaults are daily events and weekly snapshots. Cadence and processor live in `scripts/monitor-configs.ts`; after changing them, `scripts/retune-monitors.ts` updates existing monitors in place.
 
 ---
 
@@ -70,8 +72,8 @@ A second Task API pass classifies each facility's AI profile and community/resou
 - `output.basis` → per-field reasoning + citations everywhere
 
 **Monitor API**
-- 31 event-stream monitors (classified events with severity + citations)
-- 200 daily snapshot monitors (field-level change detection with diffs)
+- 31 daily event-stream monitors (classified events with severity + citations)
+- 200 weekly snapshot monitors (field-level change detection with diffs)
 - Webhooks + SSE for real-time updates
 
 ## Tech stack
@@ -111,6 +113,9 @@ npx tsx scripts/classify-ai.ts
 npx tsx scripts/setup-monitors.ts
 WEBHOOK_URL=https://your-app.vercel.app/api/webhook npx tsx scripts/create-snapshots.ts
 
+# later: retune existing monitors to the cadence in monitor-configs.ts (dry run, then --apply)
+npx tsx scripts/retune-monitors.ts
+
 # 4. run
 npm run dev       # local
 vercel --prod     # deploy
@@ -132,7 +137,7 @@ Dataset view
 
 API routes
   /api/monitors            live events from the 31 event-stream monitors
-  /api/snapshots           daily snapshot change detection (with basis)
+  /api/snapshots           weekly snapshot change detection (with basis)
   /api/basis               per-facility reasoning + citations (Vercel Blob)
   /api/webhook             receives monitor events (SSE to the client)
   /api/newsletter/*        weekly brief generate / preview / issue list
@@ -150,7 +155,8 @@ API routes
 | Enrich | `backfill-basis.ts` | Re-fetch a run's basis from its `run_id` onto a stored facility |
 | Classify | `classify-ai.ts` | AI-impact classification pass |
 | Monitor | `setup-monitors.ts` / `monitor-configs.ts` | Create the 31 event-stream monitors |
-| Monitor | `create-snapshots.ts` / `snapshots-to-daily.ts` | Create/tune daily snapshot monitors |
+| Monitor | `create-snapshots.ts` | Create the weekly snapshot monitors |
+| Monitor | `retune-monitors.ts` | Update existing monitors' cadence and processor in place |
 | Monitor | `set-webhooks.ts` / `check-events.ts` | Register webhooks / inspect events |
 | Brief | `generate-issue.ts` / `seed-issue.ts` / `regenerate-brief.ts` | Generate the weekly brief |
 

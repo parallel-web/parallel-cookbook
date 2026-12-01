@@ -221,9 +221,9 @@ function DetectionCard({ detection, monitor }: { detection: MonitorDetection; mo
   -d '${JSON.stringify({
     type: "event_stream",
     frequency: monitor.frequency,
+    processor: "base",
     settings: {
       query: monitor.query,
-      processor: "base",
       output_schema: { type: "json", json_schema: "..." },
     },
   }, null, 2)}'`}
