@@ -119,7 +119,7 @@ sam delete
 
 ### Why a callback task instead of polling
 
-Deep Research runs take minutes, and the longest ones can run for most of an hour. Lambda stops after 15 minutes, and a polling loop (`Wait` → check → `Wait`) spends state transitions and Lambda invocations to learn "not yet" over and over. With `.waitForTaskToken`, Step Functions hands `create_run` a **task token** and then waits. Standard workflows bill per state transition, not per second, and no Lambda runs while the workflow waits, so waiting costs nothing on the AWS side. When Parallel's webhook arrives, the webhook Lambda calls `SendTaskSuccess` with that token and the workflow continues.
+Deep Research runs take minutes, and the longest ones can run for most of an hour. A Lambda function can run for at most 30 minutes, and a polling loop (`Wait` → check → `Wait`) spends state transitions and Lambda invocations to learn "not yet" over and over. With `.waitForTaskToken`, Step Functions hands `create_run` a **task token** and then waits. Standard workflows bill per state transition, not per second, and no Lambda runs while the workflow waits, so waiting costs nothing on the AWS side. When Parallel's webhook arrives, the webhook Lambda calls `SendTaskSuccess` with that token and the workflow continues.
 
 ### Finding the waiting workflow from a webhook
 
