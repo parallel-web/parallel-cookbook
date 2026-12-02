@@ -74,6 +74,20 @@ One command turns a CSV of drugs into a PDF per drug. Each covers regulatory sta
 - Every NCT ID, PubMed ID, FDA application and DailyMed label checked against its public registry in Python
 - Images API product photos, kept only if they come from the sponsor, a press wire or a regulator
 
+### ☁️ [Deep Research on AWS](./parallel-aws-deep-research)
+
+Step Functions waits for a Parallel webhook, then saves the cited report to S3
+
+One SAM template deploys an HTTP API, Lambdas, a Step Functions workflow, DynamoDB and S3. `POST /research` starts a workflow that creates a Deep Research run with a webhook, then pauses in a callback task (`.waitForTaskToken`) until the signed `task_run.status` event resumes it. No Lambda runs while it waits, and Step Functions bills per state transition, not for time spent waiting. The Markdown report and raw result land in a private S3 bucket.
+
+**Key Features:**
+
+- Step Functions callback pattern driven by Task API webhooks, with run metadata linking each event to its workflow
+- Standard Webhooks signature verification, duplicate-safe handling and retry-aware status codes
+- A reconcile step that asks Parallel directly if a webhook never arrives
+- Retries never start a second paid run; only IDs and S3 keys pass through the state machine
+- 53 offline tests with moto and fakes, no AWS or Parallel calls
+
 ## Getting Started
 
 Each recipe includes detailed setup instructions and dependencies. Install the Parallel Python SDK to get started:

@@ -1,0 +1,35 @@
+[project]
+name = "parallel-aws-deep-research"
+version = "0.1.0"
+description = "Parallel Deep Research on AWS: Step Functions waits for a Task webhook, then saves the cited report to S3"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    # Keep in sync with src/requirements.txt, which `sam build` packages for Lambda.
+    "parallel-web>=1.5.0,<2",
+    "boto3>=1.35",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0,<10",
+    "moto[dynamodb,s3]>=5.0,<6",
+    "ruff>=0.6",
+    "cfn-lint>=1.0",
+    "pyyaml>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

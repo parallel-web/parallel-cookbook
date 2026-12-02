@@ -169,6 +169,7 @@ How Parallel composes with cloud AI platforms.
 | --- | --- | --- | --- | --- |
 | [**Gemini + Parallel Enrichment**](python-recipes/gemini_ai_demo) | Fill missing company, people, and product details with Gemini and Parallel, using Google’s native SDK. Returns structured records with sources attached. | `Search` | Python · Google Vertex AI | – |
 | [**Competitive Analysis**](https://github.com/parallel-web/competitive-analysis-demo) | Web Enrichment + Reddit MCP combined to produce competitive briefs. | `Task` `MCP` | Python | [Live](https://competitive-analysis-demo.parallel.ai/) |
+| [**Deep Research on AWS**](python-recipes/parallel-aws-deep-research) | A Step Functions callback task starts a Deep Research run and waits, with nothing running, until Parallel's signed webhook resumes it; the cited Markdown report lands in S3. One SAM template, with signature checks, duplicate-safe handling and a fallback for lost webhooks. | `Task` `Deep Research` `Webhooks` | Python · AWS SAM · Lambda · Step Functions · DynamoDB · S3 | – |
 
 ## Community Examples
 
