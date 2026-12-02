@@ -195,6 +195,18 @@
       "tags": ["task", "mcp", "python"]
     },
     {
+      "slug": "parallel-aws-deep-research",
+      "popular": false,
+      "featured": false,
+      "title": "Deep Research on AWS (Step Functions + Webhooks)",
+      "description": "A Step Functions workflow starts a Deep Research run, waits, with nothing running, until Parallel's webhook resumes it, then saves the cited report to S3.",
+      "repoUrl": "https://github.com/parallel-web/parallel-cookbook/tree/main/python-recipes/parallel-aws-deep-research",
+      "websiteUrl": null,
+      "creators": ["Dhyan118"],
+      "imageUrl": null,
+      "tags": ["task", "deep-research", "webhooks", "python", "aws"]
+    },
+    {
       "slug": "deep-research-notebook",
       "popular": false,
       "featured": false,

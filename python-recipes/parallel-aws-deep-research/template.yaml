@@ -1,0 +1,368 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Parallel Deep Research on AWS. A Step Functions workflow starts a Parallel
+  Task run, pauses, with nothing running, until Parallel's completion webhook resumes it, then
+  saves the cited Markdown report to S3.
+
+Parameters:
+  ParallelApiKey:
+    Type: String
+    NoEcho: true
+    MinLength: 1
+    Description: Parallel API key from platform.parallel.ai.
+  ParallelWebhookSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 1
+    Description: Webhook signing secret (whsec_...) from platform.parallel.ai Settings.
+  AccessToken:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Bearer token that callers of /research must send. Generate one with `openssl rand -hex 32`.
+  DefaultProcessor:
+    Type: String
+    Default: pro-fast
+    AllowedValues:
+      [lite, lite-fast, base, base-fast, core, core-fast, pro, pro-fast, ultra, ultra-fast,
+       ultra2x, ultra2x-fast, ultra4x, ultra4x-fast, ultra8x, ultra8x-fast]
+    Description: Processor used when a request does not choose one.
+  ResearchTimeoutSeconds:
+    Type: Number
+    Default: 3600
+    MinValue: 300
+    MaxValue: 86400
+    Description: How long to wait for the webhook before asking Parallel directly.
+  WebhookBaseUrl:
+    Type: String
+    Default: ""
+    Description: Optional. Public base URL for /webhook if the API is behind a custom domain.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: src/
+    Timeout: 30
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref ResearchTable
+        SECRET_ARN: !Ref ParallelSecret
+        DEFAULT_PROCESSOR: !Ref DefaultProcessor
+        LOG_LEVEL: INFO
+
+Resources:
+  # ---------------------------------------------------------------- storage
+  ParallelSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Parallel API key, webhook secret and the recipe's access token.
+      SecretString: !Sub >-
+        {"PARALLEL_API_KEY": "${ParallelApiKey}",
+         "PARALLEL_WEBHOOK_SECRET": "${ParallelWebhookSecret}",
+         "ACCESS_TOKEN": "${AccessToken}"}
+
+  ResearchTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: research_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: research_id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+
+  ReportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # ---------------------------------------------------------------- HTTP API
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  StartResearchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.api.start_research
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ResearchStateMachine
+          RESEARCH_TIMEOUT_SECONDS: !Ref ResearchTimeoutSeconds
+          WEBHOOK_BASE_URL: !Ref WebhookBaseUrl
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResearchTable
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt ResearchStateMachine.Name
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref ParallelSecret
+      Events:
+        Start:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /research
+
+  GetResearchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.api.get_research
+      Environment:
+        Variables:
+          REPORTS_BUCKET: !Ref ReportsBucket
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ResearchTable
+        - S3ReadPolicy:
+            BucketName: !Ref ReportsBucket
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref ParallelSecret
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: GET
+            Path: /research/{research_id}
+
+  WebhookFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.webhook.handler
+      Timeout: 15
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResearchTable
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref ParallelSecret
+        - Statement:
+            - Effect: Allow
+              # SendTaskSuccess/Failure have no resource-level permissions; the task
+              # token itself identifies (and authorizes) the waiting task.
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: "*"
+      Events:
+        Webhook:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Method: POST
+            Path: /webhook
+
+  # ---------------------------------------------------------------- workflow
+  CreateRunFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.workflow.create_run
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResearchTable
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref ParallelSecret
+        - Statement:
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: "*"
+
+  ReconcileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.workflow.reconcile
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ResearchTable
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref ParallelSecret
+
+  SaveResultFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.workflow.save_result
+      Timeout: 120
+      MemorySize: 512
+      Environment:
+        Variables:
+          REPORTS_BUCKET: !Ref ReportsBucket
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResearchTable
+        - S3WritePolicy:
+            BucketName: !Ref ReportsBucket
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Ref ParallelSecret
+
+  MarkFailedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.workflow.mark_failed
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ResearchTable
+
+  ResearchStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CreateRunFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ReconcileFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SaveResultFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref MarkFailedFunction
+      DefinitionSubstitutions:
+        CreateRunFunctionArn: !GetAtt CreateRunFunction.Arn
+        ReconcileFunctionArn: !GetAtt ReconcileFunction.Arn
+        SaveResultFunctionArn: !GetAtt SaveResultFunction.Arn
+        MarkFailedFunctionArn: !GetAtt MarkFailedFunction.Arn
+      Definition:
+        Comment: Start a Parallel Task run, wait for its webhook, save the report.
+        StartAt: CreateRunAndWait
+        States:
+          CreateRunAndWait:
+            Type: Task
+            Comment: >
+              create_run starts the Parallel run and returns. The state then waits,
+              with nothing running, until the webhook Lambda calls SendTaskSuccess/Failure.
+            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
+            Parameters:
+              FunctionName: ${CreateRunFunctionArn}
+              Payload:
+                research_id.$: $.research_id
+                topic.$: $.topic
+                processor.$: $.processor
+                webhook_url.$: $.webhook_url
+                task_token.$: $$.Task.Token
+            TimeoutSecondsPath: $.timeout_seconds
+            ResultPath: $.run
+            Retry:
+              - ErrorEquals:
+                  - Lambda.ServiceException
+                  - Lambda.AWSLambdaException
+                  - Lambda.SdkClientException
+                  - Lambda.TooManyRequestsException
+                IntervalSeconds: 2
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [States.Timeout]
+                ResultPath: $.wait_error
+                Next: Reconcile
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: MarkFailed
+            Next: SaveResult
+
+          Reconcile:
+            Type: Task
+            Comment: No webhook arrived in time. Ask Parallel directly, every 5 minutes for up to an hour.
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters:
+              FunctionName: ${ReconcileFunctionArn}
+              Payload:
+                research_id.$: $.research_id
+            ResultSelector:
+              run_id.$: $.Payload.run_id
+              status.$: $.Payload.status
+            ResultPath: $.run
+            Retry:
+              - ErrorEquals: [StillRunning]
+                IntervalSeconds: 300
+                MaxAttempts: 12
+                BackoffRate: 1
+              - ErrorEquals:
+                  - Lambda.ServiceException
+                  - Lambda.AWSLambdaException
+                  - Lambda.SdkClientException
+                  - Lambda.TooManyRequestsException
+                IntervalSeconds: 2
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: MarkFailed
+            Next: SaveResult
+
+          SaveResult:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters:
+              FunctionName: ${SaveResultFunctionArn}
+              Payload:
+                research_id.$: $.research_id
+                topic.$: $.topic
+                processor.$: $.processor
+                run.$: $.run
+            ResultSelector:
+              report_key.$: $.Payload.report_key
+              result_key.$: $.Payload.result_key
+            ResultPath: $.report
+            Retry:
+              - ErrorEquals: [States.ALL]
+                IntervalSeconds: 10
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: MarkFailed
+            End: true
+
+          MarkFailed:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters:
+              FunctionName: ${MarkFailedFunctionArn}
+              Payload:
+                research_id.$: $.research_id
+                error.$: $.error
+            ResultPath: null
+            Retry:
+              - ErrorEquals: [States.ALL]
+                IntervalSeconds: 2
+                MaxAttempts: 3
+                BackoffRate: 2
+            Next: Failed
+
+          Failed:
+            Type: Fail
+            Error: ResearchFailed
+            Cause: The error is stored on the job's DynamoDB item and returned by GET /research/{research_id}.
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for POST /research and GET /research/{research_id}.
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  WebhookUrl:
+    Description: Where Parallel delivers task_run.status events (set automatically on each run).
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/webhook
+  ReportsBucketName:
+    Value: !Ref ReportsBucket
+  StateMachineArn:
+    Value: !Ref ResearchStateMachine
