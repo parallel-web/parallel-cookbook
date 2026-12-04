@@ -63,6 +63,18 @@
       "tags": ["realtime", "task", "sse", "oauth", "cloudflare"]
     },
     {
+      "slug": "parallel-strands-mcp",
+      "popular": false,
+      "featured": false,
+      "title": "Web Search with Strands Agents",
+      "description": "Connect Strands to Parallel MCP, find a source, and fetch it without a Parallel API key.",
+      "repoUrl": "https://github.com/parallel-web/parallel-cookbook/tree/main/python-recipes/parallel-strands-mcp",
+      "websiteUrl": null,
+      "creators": ["parallel-web"],
+      "imageUrl": null,
+      "tags": ["agent", "search", "extract", "mcp", "python"]
+    },
+    {
       "slug": "parallel-search-agent-cerebras",
       "popular": true,
       "featured": true,
@@ -85,18 +97,6 @@
       "creators": ["janwilmake"],
       "imageUrl": null,
       "tags": ["agent", "search", "cloudflare", "typescript"]
-    },
-    {
-      "slug": "parallel-strands-mcp",
-      "popular": false,
-      "featured": false,
-      "title": "Web Search with Strands Agents",
-      "description": "Connect Strands to Parallel MCP, find a source, and fetch it without a Parallel API key.",
-      "repoUrl": "https://github.com/parallel-web/parallel-cookbook/tree/main/python-recipes/parallel-strands-mcp",
-      "websiteUrl": null,
-      "creators": ["parallel-web"],
-      "imageUrl": null,
-      "tags": ["agent", "search", "extract", "mcp", "python"]
     },
     {
       "slug": "parallel-daily-insights",
