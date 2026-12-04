@@ -29,6 +29,8 @@ Connect an SSE-capable MCP client, such as [MCP Inspector](https://github.com/mo
 2. Run `open` with `{"id": 0, "cursor": 0}` if the first result is the page you want. Use the link ID and cursor shown in your search results. You can also pass a full URL as `id`.
 3. Run `find` with `{"pattern": "example", "cursor": 1}` to show matches on the opened page. Use the opened page's cursor if it differs.
 
+Open links from the latest search before running another one. The reference browser replaces the contents of the search results page each time you search.
+
 The first call that renders browser output may download the reference tokenizer's public vocabulary. Keep the example on loopback. The server uses your API key for every connection that can reach it.
 
 ## Use the backend in Python
@@ -56,6 +58,8 @@ The reference Responses server chooses its backend inside the request handler. T
 ## Connect a serving runtime
 
 Run the MCP server first and set `SERVED_MODEL` to the ID of your Harmony-compatible model. The runtime and model are installed separately from this recipe.
+
+For SGLang 0.5.23, run `python -m pip install 'mcp>=1.26,<2'` in SGLang's Python environment before launching it. That release uses the MCP 1.x client API and leaves the client out of its dependencies. vLLM 0.34.0 installs its MCP client with the runtime. [SGLang client source](https://github.com/sgl-project/sglang/blob/v0.5.23/python/sglang/srt/entrypoints/openai/tool_server.py#L9-L15) · [vLLM requirements](https://github.com/vllm-project/vllm/blob/v0.34.0/requirements/common.txt#L58)
 
 | Runtime | Start the runtime on the same host | Responses API tool |
 | --- | --- | --- |
