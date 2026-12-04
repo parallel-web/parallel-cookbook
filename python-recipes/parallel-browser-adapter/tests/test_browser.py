@@ -136,6 +136,7 @@ class BrowserTest(unittest.IsolatedAsyncioTestCase):
         async with asyncio.timeout(15), run_mcp(self.backend) as url:
             async with connect(url) as (info, session):
                 self.assertEqual(info.serverInfo.name, "browser")
+                self.assertIn("cite the source URL", info.instructions)
                 descriptions = (await session.list_tools()).tools
                 self.assertEqual({tool.name for tool in descriptions}, {"search", "open", "find"})
                 self.assertTrue(all("ctx" not in tool.inputSchema["properties"] for tool in descriptions))
@@ -152,6 +153,7 @@ class BrowserTest(unittest.IsolatedAsyncioTestCase):
                 result = await session.call_tool("open", {"id": 0, "cursor": 0})
                 self.assertFalse(result.isError)
                 self.assertIn("These domains are reserved", result.content[0].text)
+                self.assertIn(f"URL: {RESULT_URL}", result.content[0].text)
                 result = await session.call_tool("find", {"pattern": "are reserved", "cursor": 1})
                 self.assertFalse(result.isError)
                 self.assertIn("are reserved", result.content[0].text)

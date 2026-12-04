@@ -37,8 +37,8 @@ def create_server(backend: ParallelBackend) -> FastMCP:
         "browser",
         instructions=(
             "Search the web, open links or URLs, and find text on opened pages. "
-            "Each page begins with a cursor in brackets. Cite a page's line range "
-            "with 【cursor†Lstart-Lend】 or a single line with 【cursor†Lline】."
+            "Each page begins with a cursor in brackets. Use cursors and line numbers "
+            "to navigate. In your answer, cite the source URL shown on the opened page."
         ),
         host="127.0.0.1",
         port=8001,

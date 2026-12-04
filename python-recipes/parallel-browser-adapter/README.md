@@ -51,7 +51,7 @@ async def main():
 asyncio.run(main())
 ```
 
-The stock [reference Responses server](https://github.com/openai/gpt-oss/blob/v0.0.9/gpt_oss/responses_api/api_server.py#L1135-L1159) chooses its backend inside the request handler. To use the Python adapter there, make this recipe importable to your checkout and add a branch for `BROWSER_BACKEND=parallel` that constructs `ParallelBackend(source="web")`. The existing handler can continue passing the backend to `SimpleBrowserTool`.
+The reference Responses server chooses its backend inside the request handler. To use the Python adapter there, make this recipe importable to your checkout and add a branch for `BROWSER_BACKEND=parallel` that constructs `ParallelBackend(source="web")`. The existing handler can pass the backend to `SimpleBrowserTool` and use its citation normalizer to turn opened-page cursors into source URLs. [Reference backend selection](https://github.com/openai/gpt-oss/blob/v0.0.9/gpt_oss/responses_api/api_server.py#L1135-L1159)
 
 ## Connect a serving runtime
 
@@ -60,9 +60,13 @@ Run the MCP server first and set `SERVED_MODEL` to the ID of your Harmony-compat
 | Runtime | Start the runtime on the same host | Responses API tool |
 | --- | --- | --- |
 | [vLLM 0.34.0](https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/entrypoints/mcp/tool_server.py#L99-L132) | `env -u EXA_API_KEY vllm serve "$SERVED_MODEL" --tool-server 127.0.0.1:8001` | `{"type":"web_search_preview"}` |
-| [SGLang with external MCP support](https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/OpenAI/GPT-OSS.mdx) | `env -u EXA_API_KEY python -m sglang.launch_server --model-path "$SERVED_MODEL" --tool-server 127.0.0.1:8001` | `{"type":"web_search"}` |
+| [SGLang 0.5.23](https://github.com/sgl-project/sglang/blob/v0.5.23/python/sglang/srt/entrypoints/openai/tool_server.py#L87-L135) | `env -u EXA_API_KEY python -m sglang.launch_server --model-path "$SERVED_MODEL" --tool-server 127.0.0.1:8001` | `{"type":"web_search"}` |
 
-Send the tool in `tools` in a `/v1/responses` request and ask the model to search for the IANA page, open a result, and find “example” on that page. Start with a non-streaming request. SGLang's external MCP path does not support streaming or background tool requests. The runtime starts a new MCP session for each request, so keep the browsing sequence in a single request. These are integration steps based on runtime source and docs. The recipe tests exercise the MCP transport directly without a model server.
+Send the tool in `tools` in a `/v1/responses` request and ask the model to search for the IANA page, open a result, find “example” on that page, and link to the source in its answer. Start with a non-streaming request. SGLang's external MCP path does not support streaming or background tool requests. The runtime starts a new MCP session for each request, so keep the browsing sequence in a single request.
+
+The MCP tool tells the model to cite the source URLs shown on opened pages. The links appear in the answer text when the model includes them. Both runtimes leave the Responses API citation annotations empty. [vLLM output source](https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/entrypoints/openai/responses/harmony.py#L366-L374) · [SGLang output source](https://github.com/sgl-project/sglang/blob/v0.5.23/python/sglang/srt/entrypoints/harmony_utils.py#L385-L393)
+
+The recipe tests exercise the MCP transport directly without a model server.
 
 ## Verify locally
 
