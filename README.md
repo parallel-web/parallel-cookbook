@@ -167,6 +167,7 @@ How Parallel composes with cloud AI platforms.
 
 | Recipe | Description | APIs | Stack | Demo |
 | --- | --- | --- | --- | --- |
+| [**Web Search with Amazon SageMaker**](python-recipes/parallel-sagemaker-search) | Ground an answer from an existing SageMaker endpoint in Parallel Search results and print the cited source URLs. | `Search` | Python · SageMaker AI | – |
 | [**Gemini + Parallel Enrichment**](python-recipes/gemini_ai_demo) | Fill missing company, people, and product details with Gemini and Parallel, using Google’s native SDK. Returns structured records with sources attached. | `Search` | Python · Google Vertex AI | – |
 | [**Competitive Analysis**](https://github.com/parallel-web/competitive-analysis-demo) | Web Enrichment + Reddit MCP combined to produce competitive briefs. | `Task` `MCP` | Python | [Live](https://competitive-analysis-demo.parallel.ai/) |
 
