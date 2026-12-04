@@ -42,6 +42,8 @@ def search_web(
     try:
         with urlopen(request, timeout=30) as response:
             results = json.load(response)["results"]
+        if not isinstance(results, list):
+            raise TypeError("expected a list of search results")
     except HTTPError as exc:
         raise RuntimeError(f"Parallel Search returned HTTP {exc.code}.") from exc
     except (URLError, TimeoutError) as exc:
@@ -54,10 +56,11 @@ def search_web(
         for result in results[:5]:
             url = result["url"]
             parsed = urlsplit(url)
+            result_excerpts = result["excerpts"]
+            if not isinstance(result_excerpts, list):
+                raise TypeError("expected a list of source excerpts")
             excerpts = [
-                excerpt.strip()[:1200]
-                for excerpt in (result.get("excerpts") or [])
-                if excerpt.strip()
+                excerpt[:1200] for excerpt in map(str.strip, result_excerpts) if excerpt
             ]
             if (
                 parsed.scheme not in {"http", "https"}
@@ -132,11 +135,8 @@ def answer_question(
 
 
 def render_answer(answer: str, sources: dict[str, Source]) -> str:
-    cited_ids = list(
-        dict.fromkeys(
-            re.findall(r"\[(S[0-9][^\]\r\n]*)\]", answer, flags=re.IGNORECASE)
-        )
-    )
+    citation = re.compile(r"\[[ \t]*(S[0-9][^\]\r\n]*?)[ \t]*\]", re.IGNORECASE)
+    cited_ids = dict.fromkeys(citation.findall(answer))
     if not cited_ids:
         raise RuntimeError("SageMaker returned no source citations.")
     if any(source_id not in sources for source_id in cited_ids):
@@ -145,6 +145,7 @@ def render_answer(answer: str, sources: dict[str, Source]) -> str:
         )
     if re.search(r"https?://|www\.", answer, flags=re.IGNORECASE):
         raise RuntimeError("SageMaker returned a link instead of citing a source ID.")
+    answer = citation.sub(r"[\1]", answer)
     references = [f"[{source_id}] {sources[source_id].url}" for source_id in cited_ids]
     return "\n".join([answer, "", "Sources", *references])
 

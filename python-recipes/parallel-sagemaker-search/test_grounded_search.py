@@ -133,6 +133,22 @@ class RecipeTests(unittest.TestCase):
             urlopen.call_args.args[0].full_url, "https://api.parallel.ai/v1/search"
         )
 
+    def test_malformed_search_response_does_not_invoke_sagemaker(self):
+        for results, message in [
+            ("", "unexpected response"),
+            ([{**RESULTS[0], "excerpts": "Wrong type"}], "unexpected source"),
+        ]:
+            with self.subTest(results=results):
+                with Stubber(self.runtime):
+                    status, stdout, stderr, _ = self.run_cli(
+                        return_value=io.BytesIO(
+                            json.dumps({"results": results}).encode()
+                        )
+                    )
+                self.assertEqual(status, 1)
+                self.assertEqual(stdout, "")
+                self.assertIn(message, stderr)
+
     def test_search_http_error_does_not_invoke_sagemaker(self):
         error = HTTPError(
             "https://api.parallel.ai/v1/search", 401, "Unauthorized", None, None
@@ -167,7 +183,8 @@ class RecipeTests(unittest.TestCase):
             "S1": grounded_search.Source("Guide", AWS_DOCS, ["Excerpt"]),
             "S2": grounded_search.Source("Blog", AWS_BLOG, ["Excerpt"]),
         }
-        answer = grounded_search.render_answer("Answer [S2] [S1] [S2]", sources)
+        answer = grounded_search.render_answer("Answer [ S2 ] [S1] [S2]", sources)
+        self.assertEqual(answer.splitlines()[0], "Answer [S2] [S1] [S2]")
         self.assertEqual(
             answer.splitlines()[-2:], [f"[S2] {AWS_BLOG}", f"[S1] {AWS_DOCS}"]
         )
@@ -178,6 +195,7 @@ class RecipeTests(unittest.TestCase):
             ("No citations", "no source citations"),
             ("Answer [S1] [S9]", "outside the supplied sources"),
             ("Answer [S1] [s9]", "outside the supplied sources"),
+            ("Answer [S1] [ S9 ]", "outside the supplied sources"),
             ("Answer [S1, S9]", "outside the supplied sources"),
             ("Answer [S1] (https://example.org)", "returned a link"),
         ]:
