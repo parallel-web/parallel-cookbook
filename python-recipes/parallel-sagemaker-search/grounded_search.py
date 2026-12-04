@@ -5,7 +5,8 @@ import re
 import sys
 from contextlib import closing
 from dataclasses import dataclass
-from urllib.error import HTTPError, URLError
+from http.client import HTTPException
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -46,8 +47,8 @@ def search_web(
             raise TypeError("expected a list of search results")
     except HTTPError as exc:
         raise RuntimeError(f"Parallel Search returned HTTP {exc.code}.") from exc
-    except (URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Could not reach Parallel Search: {exc}") from exc
+    except (HTTPException, OSError) as exc:
+        raise RuntimeError(f"Parallel Search request failed: {exc}") from exc
     except (KeyError, TypeError, ValueError) as exc:
         raise RuntimeError("Parallel Search returned an unexpected response.") from exc
 

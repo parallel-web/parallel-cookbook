@@ -4,7 +4,8 @@ import os
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from unittest.mock import patch
+from http.client import HTTPResponse
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
 import boto3
@@ -158,6 +159,19 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertEqual(stdout, "")
         self.assertIn("HTTP 401", stderr)
+
+    def test_truncated_search_http_response_does_not_invoke_sagemaker(self):
+        stream = io.BytesIO(
+            b'HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{"results": []}'
+        )
+        response = HTTPResponse(Mock(makefile=Mock(return_value=stream)))
+        response.begin()
+
+        with Stubber(self.runtime):
+            status, stdout, stderr, _ = self.run_cli(return_value=response)
+        self.assertEqual(status, 1)
+        self.assertEqual(stdout, "")
+        self.assertIn("Parallel Search request failed", stderr)
 
     def test_single_model_endpoint_rejects_truncated_answer(self):
         with Stubber(self.runtime) as stubber:
