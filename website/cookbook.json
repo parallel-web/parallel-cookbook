@@ -3,6 +3,18 @@
 
   "cookbooks": [
     {
+      "slug": "parallel-sagemaker-search",
+      "popular": false,
+      "featured": false,
+      "title": "Web Search with Amazon SageMaker",
+      "description": "Ground an answer from an existing SageMaker endpoint in Parallel Search results and print the cited source URLs.",
+      "repoUrl": "https://github.com/parallel-web/parallel-cookbook/tree/main/python-recipes/parallel-sagemaker-search",
+      "websiteUrl": null,
+      "creators": ["parallel-web"],
+      "imageUrl": null,
+      "tags": ["search", "python"]
+    },
+    {
       "slug": "parallel-responses-quickstart",
       "popular": false,
       "featured": false,
