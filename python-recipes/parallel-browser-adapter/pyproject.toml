@@ -1,0 +1,16 @@
+[project]
+name = "parallel-browser-adapter"
+version = "0.1.0"
+description = "Parallel Search and Extract for the Harmony reference browser"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "aiohttp>=3.12.14,<4",
+    "chz>=0.3.0,<1",
+    "gpt-oss==0.0.9",
+    "markdown-it-py>=4,<5",
+    "mcp>=1.26,<2",
+]
+
+[tool.uv]
+package = false
