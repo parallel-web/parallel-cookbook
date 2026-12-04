@@ -81,9 +81,36 @@ class TestParallelSearchTool(unittest.TestCase):
                 "search_queries": [QUERIES, "site:python.org Python 3.13"],
             },
         )
-        self.assertIn(f"[Release notes]({SOURCE})\nOfficial release details.", result)
         self.assertIn(
-            "[https://www.python.org/downloads/](https://www.python.org/downloads/)",
+            f"[Release notes](<{SOURCE}>)\n\n> Official release details.", result
+        )
+        self.assertIn(
+            "[https://www.python.org/downloads/](<https://www.python.org/downloads/>)",
+            result,
+        )
+
+    def test_result_markup_preserves_link_targets_and_separates_excerpts(self):
+        appendix_url = "https://example.test/docs/section)appendix"
+        response = CallToolResult(
+            content=[],
+            structuredContent={
+                "results": [
+                    {
+                        "url": SOURCE,
+                        "title": r"Handling a \ and a ] bracket",
+                        "excerpts": ["```python\nPartial code excerpt"],
+                    },
+                    {"url": appendix_url, "title": "Appendix"},
+                ]
+            },
+        )
+
+        with mock_search(response):
+            result = ParallelSearchTool()(objective=OBJECTIVE, queries=QUERIES)
+
+        self.assertIn(r"[Handling a \\ and a \] bracket]" + f"(<{SOURCE}>)", result)
+        self.assertIn(
+            f"> ```python\n> Partial code excerpt\n\n[Appendix](<{appendix_url}>)",
             result,
         )
 

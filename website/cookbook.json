@@ -75,18 +75,6 @@
       "tags": ["agent", "search", "cloudflare", "typescript"]
     },
     {
-      "slug": "parallel-search-agent-groq",
-      "popular": false,
-      "featured": false,
-      "title": "Search Agent (Groq)",
-      "description": "Same agent architecture, Llama 4 Maverick on Groq with 128k context for long-running research sessions.",
-      "repoUrl": "https://github.com/parallel-web/parallel-cookbook/tree/main/typescript-recipes/parallel-search-agent-groq",
-      "websiteUrl": "https://oss.parallel.ai/agent/",
-      "creators": ["janwilmake"],
-      "imageUrl": null,
-      "tags": ["agent", "search", "cloudflare", "typescript"]
-    },
-    {
       "slug": "parallel-smolagents-search",
       "popular": false,
       "featured": false,
@@ -97,6 +85,18 @@
       "creators": ["parallel-web"],
       "imageUrl": null,
       "tags": ["mcp", "search", "agent", "python"]
+    },
+    {
+      "slug": "parallel-search-agent-groq",
+      "popular": false,
+      "featured": false,
+      "title": "Search Agent (Groq)",
+      "description": "Same agent architecture, Llama 4 Maverick on Groq with 128k context for long-running research sessions.",
+      "repoUrl": "https://github.com/parallel-web/parallel-cookbook/tree/main/typescript-recipes/parallel-search-agent-groq",
+      "websiteUrl": "https://oss.parallel.ai/agent/",
+      "creators": ["janwilmake"],
+      "imageUrl": null,
+      "tags": ["agent", "search", "cloudflare", "typescript"]
     },
     {
       "slug": "parallel-daily-insights",

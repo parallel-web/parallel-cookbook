@@ -71,9 +71,20 @@ class ParallelSearchTool(Tool):
         results = []
         for result in data["results"]:
             url = result["url"]
-            title = result.get("title") or url
-            excerpts = result.get("excerpts") or []
-            results.append("\n".join([f"[{title}]({url})", *excerpts]))
+            title = (
+                (result.get("title") or url)
+                .replace("\\", "\\\\")
+                .replace("[", "\\[")
+                .replace("]", "\\]")
+            )
+            link = f"[{title}](<{url}>)"
+            excerpts = "\n\n".join(result.get("excerpts") or [])
+            if excerpts:
+                quoted_excerpts = "\n".join(
+                    f"> {line}" for line in excerpts.splitlines()
+                )
+                link = f"{link}\n\n{quoted_excerpts}"
+            results.append(link)
         if not results:
             return "No web results found."
         return "## Search results\n\n" + "\n\n".join(results)

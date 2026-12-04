@@ -48,11 +48,11 @@ The tests run offline and cover the agent-to-tool call, MCP responses, and loadi
 
 ## Publish as a Hub tool
 
-For a reviewed release, use a Gradio Space under the maintaining Hugging Face organization. The smolagents loader reads `tool.py` directly, so stage the same source and the recipe's dependencies.
+For a reviewed release, use a Gradio Space under the maintaining Hugging Face organization. The smolagents loader reads `tool.py` directly, so stage the same source alongside the Space app.
 
 ```sh
 SPACE_DIR="$(mktemp -d)"
-cp tool.py "$SPACE_DIR/"
+cp tool.py LICENSE "$SPACE_DIR/"
 uv run --locked python - "$SPACE_DIR" <<'PY'
 import sys
 import tomllib
@@ -60,17 +60,49 @@ from pathlib import Path
 
 space = Path(sys.argv[1])
 dependencies = tomllib.loads(Path("pyproject.toml").read_text())["project"]["dependencies"]
+# FastAPI 0.165 uses the logging API from OpenTelemetry 1.45.
+dependencies.append("opentelemetry-api<1.46")
 (space / "requirements.txt").write_text("\n".join(dependencies) + "\n")
 PY
 cat > "$SPACE_DIR/app.py" <<'PY'
-from smolagents import launch_gradio_demo
+import gradio as gr
+
 from tool import ParallelSearchTool
 
-launch_gradio_demo(ParallelSearchTool())
+tool = ParallelSearchTool()
+
+
+def search(objective, queries):
+    return tool(objective=objective, queries=queries)
+
+
+gr.Interface(
+    fn=search,
+    inputs=[
+        gr.Textbox(label="Search objective"),
+        gr.Textbox(label="Keyword queries", lines=3, info="Enter one query per line."),
+    ],
+    outputs=gr.Markdown(label="Sources"),
+    title="Parallel web search",
+    description=tool.description,
+    api_name=tool.name,
+).launch()
 PY
+cat > "$SPACE_DIR/README.md" <<'MD'
+---
+title: Parallel Web Search
+sdk: gradio
+sdk_version: "6.20.0"
+python_version: "3.12"
+app_file: app.py
+license: mit
+---
+
+Search the web with Parallel and get links and excerpts. See the [smolagents recipe](https://github.com/parallel-web/parallel-cookbook/tree/main/python-recipes/parallel-smolagents-search) for setup and agent examples.
+MD
 ```
 
-Add those three files to the Space and set its README metadata to the Gradio SDK with `app_file: app.py`. Link back to this recipe as the source and verify a search in the running Space. For use in another project, install the same requirements, review the Space's `tool.py`, then load the reviewed commit using `load_tool(space_id, revision=commit_sha, trust_remote_code=True)`. This executes the Space's tool code locally.
+Add the staged files to the Space and verify a search with two keyword lines in the running app. For use in another project, install the recipe dependencies from `pyproject.toml`, review the Space's `tool.py`, then load the reviewed commit using `load_tool(space_id, revision=commit_sha, trust_remote_code=True)`. This executes the Space's tool code locally.
 
 ## License
 
