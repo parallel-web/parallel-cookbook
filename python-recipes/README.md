@@ -74,6 +74,19 @@ One command turns a CSV of drugs into a PDF per drug. Each covers regulatory sta
 - Every NCT ID, PubMed ID, FDA application and DailyMed label checked against its public registry in Python
 - Images API product photos, kept only if they come from the sponsor, a press wire or a regulator
 
+### 🛬 [Arrivals](./parallel-arrivals)
+
+A 7-inch Raspberry Pi display of your city, for someone far away
+
+Your skyline, drawn once and shown under the real sky and weather, with the city's own train and bus driving past and an airport-style board of what's open, new and on near you. Tap any row, building or vehicle for more. It runs on a Raspberry Pi 5 with the Touch Display 2, in a printed case.
+
+**Key Features:**
+
+- One ranked Responses API list per city per day, shared by every display there, with named rules for what to leave out
+- Places measures each item from home, so far ones drop off; Flights finds the fare to visit; Images finds the photos
+- Task sets up a new city from a neighborhood and researches the tappable buildings; Gemini draws the skyline once
+- One self-contained page on the device that runs offline, with an optional hourly Vercel Cron to keep the board fresh
+
 ## Getting Started
 
 Each recipe includes detailed setup instructions and dependencies. Install the Parallel Python SDK to get started:

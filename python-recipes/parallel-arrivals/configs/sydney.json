@@ -1,0 +1,62 @@
+{
+  "slug": "sydney",
+  "city": "Sydney",
+  "country": "AU",
+  "home": {
+    "query": "Surry Hills, Sydney",
+    "label": "Surry Hills"
+  },
+  "skyline": {
+    "view": "the Sydney Opera House and Harbour Bridge with the CBD skyline behind, seen across the harbour from Mrs Macquarie's Chair",
+    "queries": [
+      "Sydney Opera House Harbour Bridge from Mrs Macquarie's Chair",
+      "Sydney harbour skyline Opera House Harbour Bridge",
+      "Sydney skyline from Mrs Macquaries Point"
+    ],
+    "pick": null
+  },
+  "water": true,
+  "transit": [
+    {
+      "kind": "train",
+      "text": "These trams have a red-and-white body. Both the L2 and L3 stop at Surry Hills.",
+      "line": "Transdev Sydney light rail",
+      "photo_query": "Sydney L2 Randwick Line light rail tram red white side view",
+      "describe": "red-and-white tram body",
+      "name": "L2 Randwick Line and L3 Kingsford Line"
+    },
+    {
+      "kind": "bus",
+      "text": "Sydney buses have light-blue bodies, white chevrons and dark-blue bumpers. They stop at Crown Street, Taylor Square and Riley Street in Surry Hills.",
+      "line": "Transport for NSW bus",
+      "photo_query": "Sydney Transport for NSW city bus side view light blue white chevron",
+      "describe": "light-blue body, white chevron and dark-blue bumpers",
+      "name": "Sydney bus"
+    }
+  ],
+  "visit": {
+    "from": [
+      "SFO"
+    ],
+    "to": [
+      "SYD"
+    ],
+    "label_from": "San Francisco"
+  },
+  "processor": "core",
+  "made_by": "citypack.setup (one Task run); check before running the art step",
+  "giver": {
+    "city": "San Francisco",
+    "tz": "America/Los_Angeles"
+  },
+  "board": {
+    "blocks": [
+      "coffee",
+      "new_restaurants",
+      "music",
+      "comedy",
+      "whats_on",
+      "local_news"
+    ]
+  }
+}

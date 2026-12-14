@@ -1,0 +1,63 @@
+{
+  "slug": "seoul",
+  "city": "Seoul",
+  "country": "KR",
+  "home": {
+    "query": "Seongsu-dong, Seoul",
+    "label": "Seongsu-dong"
+  },
+  "skyline": {
+    "view": "The Jamsil skyline, with Lotte World Tower, seen across the Han River from Ttukseom Hangang Park beside Seongsu-dong.",
+    "queries": [
+      "Ttukseom Hangang Park view of Jamsil skyline and Lotte World Tower across the Han River",
+      "Lotte World Tower across the Han River from Ttukseom Hangang Park Seoul skyline",
+      "Ttukseom Hangang Park Jamsil skyline at night with Lotte World Tower"
+    ],
+    "pick": null
+  },
+  "water": true,
+  "transit": [
+    {
+      "kind": "train",
+      "text": "Line 2 trains are stainless-steel silver cars with a green stripe and dark windows. They stop at Seongsu Station and nearby Ttukseom Station.",
+      "line": "Seoul Metro subway",
+      "photo_query": "Seoul Metro Line 2 train side view",
+      "describe": "stainless-silver cars, green side stripe and dark windows",
+      "name": "Line 2"
+    },
+    {
+      "kind": "bus",
+      "text": "Seoul's branch buses are green and connect local areas with trunk buses and subway stations. Route 2014 stops at Seongsu-dong Garage and Seongsu-dong Jinju Town.",
+      "line": "Seoul city bus",
+      "photo_query": "Seoul green branch city bus side view",
+      "describe": "green body, dark window band and front destination display",
+      "name": "Seoul city bus"
+    }
+  ],
+  "visit": {
+    "from": [
+      "SFO"
+    ],
+    "to": [
+      "ICN",
+      "GMP"
+    ],
+    "label_from": "San Francisco"
+  },
+  "processor": "core",
+  "made_by": "citypack.setup (one Task run); check before running the art step",
+  "giver": {
+    "city": "San Francisco",
+    "tz": "America/Los_Angeles"
+  },
+  "board": {
+    "blocks": [
+      "coffee",
+      "new_restaurants",
+      "music",
+      "comedy",
+      "whats_on",
+      "local_news"
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "slug": "boston",
+  "city": "Boston",
+  "country": "US",
+  "home": {
+    "query": "Beacon Hill, Boston, MA",
+    "label": "Beacon Hill"
+  },
+  "skyline": {
+    "view": "the Boston skyline seen across the Charles River from Cambridge",
+    "queries": [
+      "Boston skyline from Cambridge Charles River",
+      "Boston skyline Charles River",
+      "Back Bay skyline from Memorial Drive"
+    ],
+    "pick": null
+  },
+  "water": true,
+  "transit": [
+    {
+      "kind": "train",
+      "name": "Red Line",
+      "line": "MBTA subway",
+      "photo_query": "MBTA Red Line train car side view",
+      "describe": "the MBTA Red Line subway car in the photo (silver body, red stripe and red front)",
+      "text": "This is what the Red Line looks like. It stops at Charles/MGH, at the foot of Beacon Hill."
+    },
+    {
+      "kind": "bus",
+      "name": "City bus",
+      "line": "MBTA bus",
+      "photo_query": "MBTA bus side view Boston",
+      "describe": "the MBTA city bus in the photo (white and silver with a yellow stripe)",
+      "text": "The city's buses look like this: white and silver with a yellow stripe."
+    }
+  ],
+  "visit": {
+    "from": [
+      "SFO"
+    ],
+    "to": [
+      "BOS"
+    ],
+    "label_from": "San Francisco"
+  },
+  "giver": {
+    "city": "San Francisco",
+    "tz": "America/Los_Angeles"
+  },
+  "processor": "core",
+  "board": {
+    "blocks": [
+      "coffee",
+      "new_restaurants",
+      "music",
+      "comedy",
+      "whats_on",
+      "local_news"
+    ]
+  }
+}

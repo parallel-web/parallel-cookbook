@@ -1,0 +1,245 @@
+/* Arrivals screen styles (device/player.html inlines them with screen/arrivals.js) */
+.screen { --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif; --f-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; --f-mono: "Martian Mono", ui-monospace, Menlo, Consolas, monospace }
+.screen [hidden] { display: none !important }
+/* ---------- device screen (its own fixed palette: this is the gadget's screen) ---------- */
+.screen { position: relative; width: var(--sw, 1024px); height: 600px; overflow: hidden; border-radius: 6px; background: #0B0D14; color: #F1EDE2; font-family: var(--f-body) }
+:where(.screen) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left }
+.screen .variant[hidden] { display: none !important }
+.screen .sky { position: absolute; background-repeat: no-repeat }
+.screen.hits [data-open], .screen.hits .brow, .screen.hits .shade { outline: 2px dashed rgba(244,184,96,0.95); outline-offset: 2px; animation: hitpulse 1.6s ease-in-out infinite }
+@keyframes hitpulse { 50% { outline-color: rgba(244,184,96,0.25) } }
+
+/* split-flap cells */
+.screen .flaps { display: inline-flex; gap: 2px; flex: none }
+.screen .c { display: inline-block; width: 20px; height: 30px; line-height: 30px; text-align: center; border-radius: 2px; font: 600 18px var(--f-mono); color: #F1EDE2; background: linear-gradient(180deg, #2A2A26 0 49%, #070706 49% 52%, #1F1F1C 52%) }
+.screen .c.spin { animation: flip 0.06s linear }
+@keyframes flip { 50% { transform: scaleY(0.15) } }
+.screen .t-open .c { color: #86D997 } .screen .t-closed .c { color: #8C8A83 } .screen .t-tonight .c { color: #F4B860 } .screen .t-new .c { color: #FFFFFF } .screen .t-news .c { color: #A9C1F5 }
+.screen .light { width: 9px; height: 9px; border-radius: 5px; flex: none; background: #555 }
+.screen .l-open { background: #86D997; box-shadow: 0 0 8px #86D997 } .screen .l-closed { background: #4E4D48 } .screen .l-tonight { background: #F4B860; box-shadow: 0 0 8px #F4B860 } .screen .l-new { background: #FFFFFF } .screen .l-news { background: #A9C1F5 }
+
+/* banner plane */
+.screen .plane { position: absolute; display: flex; align-items: center; animation: fly 26s linear infinite; z-index: 3 }
+.screen .plane .banner { background: #FFFFFF; color: #15161A; border: 1.5px solid #15161A; padding: 3px 10px; font: 600 12px var(--f-mono); white-space: nowrap }
+.screen .plane .rope { width: 22px; height: 1.5px; background: #FFFFFF }
+.screen .plane .jet { font-size: 22px; line-height: 22px; color: #FFFFFF }
+@keyframes fly { from { transform: translateX(-560px) } to { transform: translateX(1100px) } }
+
+/* V1 arrivals */
+.screen .v1-sky { left: 0; top: 0; width: 100%; height: 346px }
+.screen .v1-sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,20,0.45), rgba(6,8,20,0) 32%); z-index: 1; pointer-events: none }
+.screen .v1-city { position: absolute; left: 22px; top: 16px; z-index: 2; display: flex; flex-direction: column; gap: 2px }
+.screen .v1-city b { font: 800 42px/1 var(--f-display); letter-spacing: -0.02em }
+.screen .v1-city span { font-size: 15px; opacity: 0.9 }
+.screen .wx { position: absolute; right: 22px; top: 16px; z-index: 2; display: flex; align-items: center; gap: 12px }
+.screen .moon { width: 34px; height: 34px; border-radius: 17px; background: radial-gradient(circle at 38% 38%, #FFF8E4, #E9DFC2 60%, #CFC3A2); box-shadow: 0 0 22px rgba(255,244,214,0.55) }
+.screen .wx b { font: 700 40px/1 var(--f-display) } .screen .wx span { display: block; font-size: 13px; opacity: 0.85 }
+.screen .yourtime { position: absolute; left: 22px; top: 70px; z-index: 2; font: 600 11px var(--f-mono); letter-spacing: 0.06em; background: rgba(6,8,20,0.6); padding: 4px 8px; border-radius: 3px }
+.screen .board { position: absolute; left: 0; top: 346px; width: 100%; height: 254px; box-sizing: border-box; background: #0E0E0D; padding: 8px 20px 8px; display: flex; flex-direction: column; gap: 4px }
+.screen .bhead { display: flex; align-items: center; justify-content: space-between; font: 600 11px var(--f-mono); letter-spacing: 0.1em; color: #F4B860; padding-bottom: 2px }
+.screen .bhead .right { display: flex; align-items: center; gap: 14px; color: #8C8A83 }
+.screen .chip-btn { font: 600 11px var(--f-mono) !important; letter-spacing: 0.06em; color: #0E0E0D !important; background: #86D997 !important; padding: 4px 9px !important; border-radius: 3px }
+.screen .cols { display: flex; gap: 12px; font: 600 10px var(--f-mono); letter-spacing: 0.1em; color: #6F6D66; padding-left: 21px }
+.screen .brow { display: flex; align-items: center; gap: 12px; padding: 1px 0; border-radius: 4px; width: 100% }
+.screen .brow:hover { background: rgba(255,255,255,0.04) }
+.screen .dots { display: flex; gap: 5px } .screen .dots i { width: 6px; height: 6px; border-radius: 3px; background: #3A3934 } .screen .dots i.on { background: #F4B860 }
+
+/* V2 window seat */
+.screen .cabin { position: absolute; inset: 0; background: #17161A repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 64px) }
+.screen .window { position: absolute; left: 38px; top: 34px; width: 330px; height: 532px; box-sizing: border-box; border: 22px solid #D9D3C5; border-radius: 160px / 128px; overflow: hidden; background-color: #0B0D14; background-size: 1167px 700px; background-position: -720px 34px; box-shadow: inset 0 0 26px rgba(0,0,0,0.7), 0 0 0 6px #BDB6A6, 0 14px 30px rgba(0,0,0,0.5) }
+.screen .window .glass { position: absolute; inset: 0; display: block; width: 100%; height: 100% }
+.screen .shade { position: absolute; left: 0; right: 0; top: 0; height: 26%; background: linear-gradient(180deg, #EFEADF, #DCD5C6); box-shadow: 0 4px 10px rgba(0,0,0,0.35); transition: height 0.45s ease; z-index: 2; display: flex; align-items: flex-end; justify-content: center }
+.screen .shade::after { content: ""; width: 54px; height: 8px; border-radius: 4px; background: #BDB5A3; margin-bottom: 8px }
+.screen .shade.up { height: 5% }
+.screen .wcap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 40px 18px 26px 40px; background: linear-gradient(180deg, transparent, rgba(4,6,14,0.85)); display: flex; flex-direction: column; gap: 2px; pointer-events: none }
+.screen .wcap b { font: 800 30px/1 var(--f-display) } .screen .wcap span { font-size: 13px; opacity: 0.9 }
+.screen .v2board { position: absolute; left: 398px; top: 30px; width: 596px; height: 470px; box-sizing: border-box; background: #0E0E0D; border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; box-shadow: 0 0 0 1px #2B2A27 }
+.screen .v2board .c { width: 14px; height: 28px; line-height: 28px; font-size: 14px }
+.screen .v2board .brow { gap: 8px }
+.screen .acc { overflow: hidden; max-height: 0; transition: max-height 0.3s ease; margin-left: 17px }
+.screen .acc.on { max-height: 140px }
+.screen .acc-in { display: flex; gap: 12px; align-items: center; padding: 6px 0 10px; font-size: 13px; color: #CFCABD }
+.screen .more { font: 600 11px var(--f-mono) !important; letter-spacing: 0.06em; color: #F4B860 !important; border: 1px solid #5A4527 !important; padding: 5px 9px !important; border-radius: 3px; flex: none }
+.screen .pass { position: absolute; left: 398px; top: 512px; width: 596px; height: 56px; box-sizing: border-box; background: #F1ECE0; color: #16171A; border-radius: 6px; display: flex; align-items: stretch; overflow: hidden }
+.screen .pass .stub { width: 120px; background: #F4B860; display: flex; flex-direction: column; justify-content: center; padding: 0 12px; font: 600 10px var(--f-mono); letter-spacing: 0.08em }
+.screen .pass .stub b { font: 800 18px var(--f-display); letter-spacing: 0 }
+.screen .pass .body { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-left: 2px dashed #B9B1A0; font: 600 13px var(--f-mono) }
+.screen .pass .body b { font: 800 26px var(--f-display) }
+
+/* V3 living skyline */
+.screen .v3-sky { inset: 0 }
+.screen .v3-cap { position: absolute; left: 22px; top: 18px; z-index: 2; display: flex; flex-direction: column; gap: 3px }
+.screen .v3-cap b { font: 800 34px/1 var(--f-display); letter-spacing: -0.02em } .screen .v3-cap span { font-size: 13px; opacity: 0.9 }
+.screen .v3-moon { position: absolute; left: 836px; top: 44px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; font: 600 12px var(--f-mono) }
+.screen .boat { position: absolute; top: 412px; z-index: 3; animation: sail 48s linear infinite; animation-delay: -16s }
+.screen .boat svg { display: block; animation: bob 2.6s ease-in-out infinite }
+@keyframes sail { from { transform: translateX(-140px) } to { transform: translateX(1080px) } }
+@keyframes bob { 50% { transform: translateY(3px) rotate(1.5deg) } }
+.screen .lights { position: absolute; left: 22px; top: 84px; z-index: 2; display: flex; align-items: center; gap: 8px; background: rgba(6,8,18,0.72); border: 1px solid rgba(134,217,151,0.45); padding: 7px 12px; border-radius: 999px; font-size: 13px }
+.screen .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; background: rgba(9,9,8,0.94); display: flex; align-items: center; gap: 12px; padding: 0 16px; box-sizing: border-box; z-index: 4 }
+.screen .strip .c { width: 19px; height: 30px; font-size: 17px }
+
+/* sheet (expanded detail) */
+.screen .sheet { position: absolute; inset: 0; z-index: 20; background: rgba(3,4,8,0.6); display: flex; align-items: flex-end; opacity: 0; transition: opacity 0.2s }
+.screen .sheet.on { opacity: 1 }
+.screen .panel { position: relative; width: 100%; height: 450px; box-sizing: border-box; background: #F3EFE6; color: #17181B; border-radius: 14px 14px 0 0; padding: 22px 26px; transform: translateY(40px); transition: transform 0.25s ease; overflow: hidden }
+.screen .sheet.on .panel { transform: none }
+.screen .panel.full { height: 600px; border-radius: 0; padding: 0; background: #0B0D14; color: #F1EDE2 }
+.screen .x { position: absolute; right: 14px; top: 12px; z-index: 5; width: 38px; height: 38px; border-radius: 19px !important; background: rgba(23,24,27,0.08) !important; font-size: 20px !important; line-height: 38px; text-align: center !important }
+.screen.touch .x { width: 52px; height: 52px; line-height: 52px; border-radius: 26px !important; font-size: 26px !important; right: 12px; top: 10px }
+.screen.touch .brow:hover { background: none }
+.screen .full .x { background: rgba(255,255,255,0.15) !important; color: #FFFFFF }
+.screen .k { font: 600 11px var(--f-mono); letter-spacing: 0.1em; color: #6B6559 }
+.screen .big { font: 800 40px/1.02 var(--f-display); letter-spacing: -0.02em; margin: 4px 0 }
+.screen .chip { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--f-mono); letter-spacing: 0.06em; padding: 4px 9px; border-radius: 3px; background: #E3DDCF }
+.screen .chip.open { background: #1E5B2D; color: #E5F7E8 } .screen .chip.closed { background: #CFC9BC; color: #3C3A35 } .screen .chip.new { background: #17181B; color: #FFFFFF } .screen .chip.tonight { background: #F4B860; color: #2B1C05 } .screen .chip.star { background: #17181B; color: #F4B860 }
+.screen .pcard { display: grid; grid-template-columns: 300px minmax(0, 1fr) 150px; gap: 24px; height: 100% }
+.screen .photo { width: 300px; height: 300px; border-radius: 8px; background-size: cover; background-position: center; background-color: #D9D3C5 }
+.screen .nophoto { display: flex; align-items: center; justify-content: center; font: 800 64px var(--f-display); color: #B5AE9E }
+.screen .credit { font-size: 11px; color: #6B6559; margin-top: 6px }
+.screen .hbar { position: relative; height: 16px; background: #DCD6C8; border-radius: 3px; overflow: hidden }
+.screen .hbar i { position: absolute; top: 0; bottom: 0; background: #2F7A41 }
+.screen .hbar.closedtoday i { background: #9A9486 }
+.screen .hbar u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #D9502B; text-decoration: none }
+.screen .ticks { display: flex; justify-content: space-between; font: 400 10px var(--f-mono); color: #6B6559; margin-top: 3px }
+.screen .week { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 8px; align-items: center; font: 600 10px var(--f-mono); color: #6B6559 }
+.screen .week .hbar { height: 9px }
+.screen .why { font-size: 14px; line-height: 1.5; color: #2B2B28 }
+.screen .foot { font-size: 11px; line-height: 1.5; color: #6B6559 }
+.screen .qr { width: 120px; height: 120px; image-rendering: pixelated; background: #FFFFFF; padding: 8px; border-radius: 6px }
+.screen .qrcap { font-size: 11px; color: #6B6559; text-align: center; line-height: 1.4 }
+.screen .fare-bars { display: flex; align-items: flex-end; gap: 14px; height: 170px; padding-top: 10px }
+.screen .fb { display: flex; flex-direction: column; align-items: center; gap: 5px; font: 600 12px var(--f-mono); color: #6B6559 }
+.screen .fb div { width: 54px; background: #CFC9BC; border-radius: 3px 3px 0 0 }
+.screen .fb.lo { color: #17181B } .screen .fb.lo div { background: #17181B }
+.screen .olist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; margin-top: 12px }
+.screen .orow { display: grid; grid-template-columns: 10px minmax(0, 1fr) 70px 46px; gap: 8px; align-items: center; font-size: 14px; padding: 4px 6px; border-radius: 4px; text-align: left; width: 100% }
+.screen .orow:hover { background: rgba(23,24,27,0.05) }
+.screen .orow .hbar { grid-column: 2 / 5; height: 6px }
+.screen .nitem { padding: 12px 0; border-bottom: 1px solid #DCD6C8; display: flex; flex-direction: column; gap: 4px }
+.screen .nitem.focus { background: #FFFFFF; margin: 0 -12px; padding: 12px; border-radius: 8px; border-bottom: 0 }
+.screen .nitem h3 { margin: 0; font: 700 21px/1.2 var(--f-display) }
+.screen .nitem p { margin: 0; font-size: 14px; line-height: 1.5; color: #2B2B28 }
+.screen .alist { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; max-height: 360px; overflow: auto }
+.screen .arow { display: grid; grid-template-columns: 10px 64px minmax(0, 1fr) 150px; gap: 12px; align-items: center; font: 600 14px var(--f-mono); padding: 7px 8px; border-radius: 4px; text-align: left; width: 100% }
+.screen .arow:hover { background: rgba(23,24,27,0.06) }
+/* shared sky: one cut-out drawing per city; light, weather and the street are code that is the same for every city */
+.screen .skyhost { position: absolute; overflow: hidden }
+.screen .sk { position: absolute; left: 0; top: 0; pointer-events: none }
+.screen .sk-fill { inset: 0; width: 100%; height: 100%; transition: background 0.8s ease }
+.screen .sk-city { position: absolute; pointer-events: none; transition: filter 0.8s ease }
+.screen .sk-city img, .screen .sk-city canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block }
+.screen .sk-city canvas { opacity: 0; transition: opacity 0.8s }
+.screen .sk-front { z-index: 3 }
+.screen .sk-road { position: absolute; left: 0; width: 100%; height: 46px; pointer-events: none; transition: filter 0.8s ease }
+.screen .sk-road i { position: absolute; left: 0; right: 0; display: block; transition: background 0.8s, opacity 0.8s }
+.screen .r-posts { top: -26px; height: 26px; background: repeating-linear-gradient(90deg, transparent 0 158px, #2B2A27 158px 160px); }
+.screen .r-heads { top: -28px; height: 4px; background: repeating-linear-gradient(90deg, transparent 0 154px, #2B2A27 154px 164px); background-size: 160px 4px }
+.screen .r-verge { top: 0; height: 5px; background: #6E8B58 }
+.screen .r-bed { top: 5px; height: 13px; background: repeating-linear-gradient(90deg, #6B6257 0 3px, #8E8374 3px 10px) }
+.screen .r-rail1 { top: 8px; height: 2px; background: #3A3530 } .screen .r-rail2 { top: 14px; height: 2px; background: #3A3530 }
+.screen .r-curb { top: 18px; height: 3px; background: #BDB3A1 }
+.screen .r-road { top: 21px; height: 23px; background: #4A4D54 }
+.screen .r-dash { top: 31px; height: 2px; background: repeating-linear-gradient(90deg, #E7DFC9 0 18px, transparent 18px 36px) }
+.screen .r-curb2 { top: 44px; height: 2px; background: #8E8576 }
+.screen .r-sheen { top: 21px; height: 23px; opacity: 0; background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0) 70%), repeating-linear-gradient(90deg, transparent 0 151px, rgba(255,214,150,0.45) 151px 167px, transparent 167px 160px) }
+.screen .r-glow { top: -40px; height: 70px; opacity: 0; background-image: radial-gradient(ellipse 26px 34px at 159px 12px, rgba(255,214,150,0.6), rgba(255,214,150,0) 72%); background-size: 160px 70px; background-repeat: repeat-x }
+.screen .snowy .r-verge, .screen .snowy .r-curb, .screen .snowy .r-curb2 { background: #EEF1F4 }
+.screen .snowy .r-bed { background: repeating-linear-gradient(90deg, #C9CDD2 0 3px, #E6E9ED 3px 10px) }
+.screen .snowy .r-road { background: #5B5E64 }
+.screen .vehicle { position: absolute; left: 0; z-index: 2; animation: drive 30s linear infinite }
+.screen .vehicle img { display: block; width: 100%; height: auto; transition: filter 0.8s ease }
+.screen .vehicle.left { animation-name: driveL; animation-duration: 38s }
+.screen .vehicle.left img { transform: scaleX(-1) }
+@keyframes drive { from { transform: translateX(-240px) } to { transform: translateX(1280px) } }
+@keyframes driveL { from { transform: translateX(1280px) } to { transform: translateX(-240px) } }
+.screen .v1-city .sub { font-size: 13px; opacity: 0.75; margin-top: 2px }
+.screen .v1-city, .screen .wx, .screen .v3-cap, .screen .v3-moon { transition: color 0.6s; text-shadow: 0 1px 10px rgba(0,0,0,0.35) }
+.screen[data-sky="light"] .v1-city, .screen[data-sky="light"] .wx, .screen[data-sky="light"] .v3-cap, .screen[data-sky="light"] .v3-moon { color: #16181D; text-shadow: none }
+.screen[data-sky="light"] .v1-sky::after { opacity: 0 }
+.screen .v1-sky::after { transition: opacity 0.6s }
+.screen .bfoot { margin-top: auto; display: flex; justify-content: space-between; font: 600 10px var(--f-mono); letter-spacing: 0.1em; color: #6F6D66 }
+.screen .photo-wide { width: 100%; height: 190px; border-radius: 8px; background-size: cover; background-position: center; background-color: #D9D3C5 }
+.screen .ncard { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 22px; margin-top: 8px }
+.screen .nthumbs { display: flex; flex-direction: column; gap: 10px }
+.screen .nthumb { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; width: 100% }
+.screen .nthumb > div:first-child { width: 96px; height: 64px; border-radius: 5px; background-size: cover; background-position: center }
+@media (prefers-reduced-motion: reduce) { .screen .vehicle { animation: none !important } }
+@media (prefers-reduced-motion: reduce) { .screen .plane, .screen .boat, .screen .boat svg, .screen.hits [data-open], .screen.hits .brow { animation: none !important } .screen .c.spin { animation: none } .screen .panel, .screen .sheet, .screen .shade, .screen .acc { transition: none } }
+
+/* city packs: water, tappable buildings, city switcher */
+.screen .sk-water { position: absolute; left: 0; width: 100%; overflow: hidden; pointer-events: none; transition: background 0.8s ease }
+.screen .sk-water .refl { position: absolute; left: 0; transform: scaleY(-1); opacity: 0.3; filter: blur(1.6px); transition: filter 0.8s ease }
+.screen .sk-water::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 7px) }
+.screen .lm { position: absolute; pointer-events: auto; border-radius: 3px; cursor: pointer }
+.screen .lm:hover, .screen .lm:focus-visible { outline: 2px solid rgba(244,184,96,0.9); outline-offset: 2px }
+.screen.hits .lm { outline: 2px dashed rgba(244,184,96,0.95); outline-offset: 1px }
+.screen .lm-hint { position: absolute; left: 50%; top: -8px; transform: translate(-50%, -100%); white-space: nowrap; font: 600 10px var(--f-mono); letter-spacing: 0.06em; background: rgba(9,9,8,0.85); color: #F1EDE2; padding: 3px 7px; border-radius: 3px; opacity: 0; transition: opacity 0.2s; pointer-events: none }
+.screen .lm:hover .lm-hint, .screen .lm:focus-visible .lm-hint, .screen.hits .lm .lm-hint { opacity: 1 }
+.screen .lmfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 360px }
+.screen .lmfacts div { background: #E3DDCF; border-radius: 6px; padding: 10px 12px }
+.screen .lmfacts b { display: block; font: 800 26px/1.1 var(--f-display) }
+
+/* depth: the plane flies behind the towers, the boat sits on the water */
+.screen .skyhost .plane, .screen .skyhost .boat { z-index: auto }
+/* time-of-day wash, multiplied onto the buildings only (masked by the drawing) */
+.screen .sk-city .tint { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: 0; pointer-events: none; transition: opacity 0.8s, background 0.8s; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat }
+.screen .vehicle.snowy::before { content: ""; position: absolute; left: 6%; right: 6%; top: -3px; height: 5px; border-radius: 4px 4px 2px 2px; background: #F4F6F8; z-index: 1 }
+/* building card */
+.screen .lmcard { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; height: 100% }
+.screen .lmcard .photo { width: 300px; height: 230px }
+.screen .lmvisit { background: #E3DDCF; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.45; color: #2B2B28; display: flex; flex-direction: column; gap: 4px }
+.screen .lmbody { display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: auto; max-height: 404px; padding-right: 6px }
+.screen .lmbody .big { font-size: 34px }
+.screen .lmtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.screen .lmtiles div { background: #E3DDCF; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.screen .lmtiles b { font-family: var(--f-display); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere }
+.screen .lmlist { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: #2B2B28 }
+
+/* board: the block title flips like a departure-board header; no other chrome */
+.screen .btitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 0 6px 21px; border-bottom: 1px solid #262622; margin-bottom: 4px }
+.screen .l-alert { background: #F0775C; box-shadow: 0 0 8px #F0775C } .screen .t-alert .c { color: #F0775C }
+.screen .t-title .c { color: #F4B860 } .screen .t-custom .c { color: #E7B6F2 } .screen .l-custom { background: #E7B6F2 }
+.screen .wx b small, .screen .v3-moon small { font-size: 0.45em; font-weight: 600; opacity: 0.8; margin-left: 4px }
+/* mixed board: six rows, a little more air between them */
+.screen .board { padding-top: 14px !important }
+.screen .board #v1rows { gap: 4px !important }
+.screen .bfoot { align-items: center }
+/* the board's settings: a small gear at the end of the footer line (the rows and the footer keep their size); a sheet when tapped */
+.screen .bfoot { position: relative }
+.screen .bfoot.gear { padding-right: 22px }
+.screen .prefs-btn { position: absolute; right: -10px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; color: #8C8A83 }
+.screen .prefs-btn[hidden] { display: none }
+.screen .prefs-btn svg { width: 14px; height: 14px }
+.screen .prefs-btn:active { color: #F1EDE2 }
+.screen .prefs-btn i { display: none; position: absolute; left: 22px; top: 9px; width: 5px; height: 5px; border-radius: 3px; background: #F4B860 }
+.screen .prefs-btn.pending i { display: block }
+.screen .panel.prefs { display: flex; flex-direction: column; gap: 16px }
+.screen .pf-q { font: 800 30px/1 var(--f-display); letter-spacing: -0.02em; padding-right: 70px }
+.screen .pf-cols { display: grid; grid-template-columns: 410px minmax(0, 1fr); gap: 48px; min-height: 0 }
+.screen .pf-ticks { display: flex; flex-direction: column; border-top: 1px solid #DCD6C8 }
+.screen .pf-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 14px; height: 43px; border-bottom: 1px solid #DCD6C8; font: 500 18px var(--f-body); color: #8C8678 }
+.screen .pf-row i { width: 20px; height: 20px; box-sizing: border-box; border: 2px solid #8C8678 }
+.screen .pf-row.on { color: #17181B }
+.screen .pf-row.on i { border-color: #17181B; background: #17181B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23F3EFE6' stroke-width='2.4'/%3E%3C/svg%3E") center / 14px no-repeat }
+.screen .pf-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.screen .pf-row em { font: 600 12px var(--f-mono); font-style: normal; color: #8C8678 }
+.screen .pf-side { display: flex; flex-direction: column; gap: 26px; padding-right: 130px }
+.screen .pf-words { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 6px; padding-bottom: 4px; min-height: 44px; border-bottom: 2px solid #17181B }
+.screen .pf-word { display: inline-flex; align-items: center; font: 700 24px var(--f-display); letter-spacing: -0.01em }
+.screen .pf-word button { width: 36px; height: 40px; text-align: center; font: 400 24px var(--f-body); color: #8C8678 }
+.screen .pf-add { height: 44px; font: 500 20px var(--f-body); color: #8C8678 }
+.screen .pf-try { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 4px }
+.screen .pf-try button { height: 36px; font: 500 15px var(--f-body); color: #6B6559 }
+.screen .pf-done { position: absolute; right: 26px; bottom: 22px; padding: 14px 38px; background: #17181B; color: #F3EFE6; font: 700 18px var(--f-display) }
+.screen .pf-saved { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 80px; font: 800 36px/1.15 var(--f-display); letter-spacing: -0.02em }
+.screen .pf-input { align-self: flex-start; padding: 10px 12px; background: #0E0E0D; border-radius: 4px }
+.screen .pf-input .c.cur { box-shadow: inset 0 -3px 0 #F4B860 }
+.screen .pf-keys { display: flex; flex-direction: column; gap: 7px; margin-top: auto }
+.screen .pf-keys > div { display: flex; gap: 7px }
+.screen .pf-keys button { flex: 1; height: 54px; border-radius: 3px; background: #E3DDCF; color: #17181B; text-align: center; font: 600 20px var(--f-mono) }
+.screen .pf-keys button:active { background: #CFC9BC }
+.screen .pf-keys .wide { flex: 1.6; font: 700 18px var(--f-display) }
+.screen .pf-keys .space { flex: 5.2; font: 500 16px var(--f-body); color: #6B6559 }
+.screen .pf-keys .go { background: #17181B; color: #F3EFE6 }
+.screen .pf-keys .go:active { background: #3C3A35 }
