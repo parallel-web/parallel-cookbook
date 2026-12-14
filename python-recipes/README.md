@@ -74,7 +74,7 @@ One command turns a CSV of drugs into a PDF per drug. Each covers regulatory sta
 - Every NCT ID, PubMed ID, FDA application and DailyMed label checked against its public registry in Python
 - Images API product photos, kept only if they come from the sponsor, a press wire or a regulator
 
-### 🛬 [Arrivals](./parallel-arrivals)
+### 🪟 [City Window](./parallel-city-window)
 
 A 7-inch Raspberry Pi display of your city, for someone far away
 

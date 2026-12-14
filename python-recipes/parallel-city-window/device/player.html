@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arrivals</title>
+<title>City Window</title>
 <style>
 __FONTS__
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; user-select: none; -webkit-user-select: none }
@@ -29,12 +29,12 @@ const fitEl = document.getElementById("fit");
 const withBoard = b => ({ ...BAKED, ...b, photos: { ...BAKED.photos, ...(b.photos || {}) }, art: BAKED.art, transit: BAKED.transit, landmarks: BAKED.landmarks, giverTz: BAKED.giverTz || b.giverTz });
 const newer = b => b && b.captured && Date.parse(b.captured) > Date.parse(pack.captured || 0);
 let pack = BAKED, api = null, prefs = null;
-try { const kept = JSON.parse(localStorage.getItem("arrivals-board") || "null"); if (PACK_URL && newer(kept)) pack = withBoard(kept); } catch (e) { /* no storage: start from the baked pack */ }
-try { prefs = JSON.parse(localStorage.getItem("arrivals-prefs") || "null"); } catch (e) { /* no storage */ }
+try { const kept = JSON.parse(localStorage.getItem("city-window-board") || "null"); if (PACK_URL && newer(kept)) pack = withBoard(kept); } catch (e) { /* no storage: start from the baked pack */ }
+try { prefs = JSON.parse(localStorage.getItem("city-window-prefs") || "null"); } catch (e) { /* no storage */ }
 
 // Preferences: kept here so the board follows them at once, and saved to prefs.json for the next update (the hosted job
 // reads them and researches the board again). A save that fails offline is sent again at the next refresh.
-function keepPrefs(p) { prefs = p; try { localStorage.setItem("arrivals-prefs", JSON.stringify(p)); } catch (e) {} }
+function keepPrefs(p) { prefs = p; try { localStorage.setItem("city-window-prefs", JSON.stringify(p)); } catch (e) {} }
 async function sendPrefs() {
   if (!PREFS || !prefs || !prefs.unsent) return;
   try {
@@ -67,7 +67,7 @@ const widthFor = () => Math.min(1067, Math.max(1024, Math.round(600 * innerWidth
 let SW = widthFor();
 function boot() {
   if (api) api.destroy(); SW = widthFor(); fitEl.style.width = SW + "px";
-  api = Arrivals.mount(fitEl, liveNow(pack), { pageMs: 9000, width: SW, touch: true, prefs: prefs || {}, onPrefs: savePrefs });
+  api = CityWindow.mount(fitEl, liveNow(pack), { pageMs: 9000, width: SW, touch: true, prefs: prefs || {}, onPrefs: savePrefs });
   fit();
 }
 function fit() { const k = Math.min(innerWidth / SW, innerHeight / 600); fitEl.style.transform = `translate(-50%, -50%) scale(${k})`; }
@@ -77,7 +77,7 @@ async function refresh() {
   if (!PACK_URL) return;
   try {
     const r = await fetch(PACK_URL, { cache: "no-store" });
-    if (r.ok) { const b = await r.json(); if (b.captured !== pack.captured) { pack = withBoard(b); if (!api.busy()) boot(); try { localStorage.setItem("arrivals-board", JSON.stringify(b)); } catch (e) {} } }
+    if (r.ok) { const b = await r.json(); if (b.captured !== pack.captured) { pack = withBoard(b); if (!api.busy()) boot(); try { localStorage.setItem("city-window-board", JSON.stringify(b)); } catch (e) {} } }
   } catch (e) { /* offline: keep showing what we have */ }
   await sendPrefs(); await fetchPrefs();
 }

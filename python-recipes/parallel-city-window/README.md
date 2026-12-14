@@ -1,10 +1,10 @@
-# Arrivals
+# City Window
 
 A 7-inch display that shows someone far away your city: its skyline under the real sky, its own trains and buses, and
 an airport-style board of what's open, new and on near you, kept fresh by Parallel. It runs on a Raspberry Pi 5 with
 the Raspberry Pi Touch Display 2, in a 3D-printed case.
 
-![The Arrivals board for Sydney](docs/screenshot.png)
+![The City Window board for Sydney](docs/screenshot.png)
 
 ## What it shows
 
@@ -57,7 +57,7 @@ citypack.hosting add ──▶ Vercel Blob: board.json ◀── api/refresh.py,
 
 ```text
 citypack/        the pipeline: setup, art, landmarks, data, pack, device bundle, hosting
-screen/          the board itself (arrivals.js, arrivals.css), shared by every build
+screen/          the board itself (city-window.js, city-window.css), shared by every build
 device/          player.html wraps the screen for the Pi; kiosk/ sets the Pi up
 configs/         five example cities: Boston, Jaipur, London, Seoul, Sydney
 gifts/           example.json: one person's board in a city that's already drawn
@@ -139,7 +139,7 @@ neighborhood, the blocks, a name, where the display sits. See [gifts/example.jso
 ## Put it on a Pi
 
 1. **Write the card.** In [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose Raspberry Pi 5,
-   Raspberry Pi OS (64-bit) with the desktop, then the card. In its settings, set the hostname `arrivals`, a username
+   Raspberry Pi OS (64-bit) with the desktop, then the card. In its settings, set the hostname `city-window`, a username
    and password, your Wi-Fi, the time zone where the display will live, and SSH with password login.
 2. **Put it together.**
    - **Cooler:** peel the film off its pads, push its two spring pins through the holes beside the processor, and plug
@@ -147,8 +147,8 @@ neighborhood, the blocks, a name, where the display sits. See [gifts/example.jso
    - **Ribbon:** use the cable whose ends differ (22-way to 15-way). The wide end goes into the back of the screen,
      contacts facing away from it. The narrow end goes into **CAM/DISP 1** on the Pi, contacts facing the USB and
      Ethernet ports. Push both latches down, and don't fold the cable sharply.
-   - **Screen power:** the short lead's single plug goes into **J1** on the screen. On the Pi's pin header, **red goes on
-     pin 2 (5 V) and black on pin 6 (ground)**, on the outer row at the end farthest from the USB ports.
+   - **Screen power:** the short lead's single plug goes into **J1** on the screen. On the Pi's pin header, **red goes
+     on pin 2 (5 V) and black on pin 6 (ground)**, on the outer row at the end farthest from the USB ports.
    - **Mount:** screw the Pi onto the screen's four posts with the M2.5 screws from its box, then put the card in and
      plug in power last.
 3. **Let it start.** The screen comes up sideways, which is fine. Leave it for 5 minutes, and don't pull the plug: it
@@ -156,23 +156,23 @@ neighborhood, the blocks, a name, where the display sits. See [gifts/example.jso
    for the password:
 
    ```bash
-   ssh-copy-id <user>@arrivals.local
+   ssh-copy-id <user>@city-window.local
    ```
 
    Use the username you set in Imager; a wrong one gives "Permission denied" even with the right password. If SSH warns
-   that the host identification changed after you rewrote the card, run `ssh-keygen -R arrivals.local`.
+   that the host identification changed after you rewrote the card, run `ssh-keygen -R city-window.local`.
 4. **Install the board.** From this folder, once the city's pack is made:
 
    ```bash
    .venv/bin/python -m citypack.device configs/sydney.json
-   scp -r device/dist/sydney <user>@arrivals.local:~/
-   ssh -t <user>@arrivals.local "cd ~/sydney && bash kiosk/setup-pi.sh 90 && sudo reboot"
+   scp -r device/dist/sydney <user>@city-window.local:~/
+   ssh -t <user>@city-window.local "cd ~/sydney && bash kiosk/setup-pi.sh 90 && sudo reboot"
    ```
 
-   The setup asks for the Pi's password once, for `sudo`. It copies the page to `~/arrivals`, installs Chromium if the
-   image doesn't have it, opens the page full screen at login (and again if it ever closes), keeps the screen awake,
-   and dims it from 10 pm to 7 am. If the board comes up upside down, run the same line with `270`; the first build
-   needed `270`. Once the board is hosted, add `--hosted` to the first line to keep it fresh (see
+   The setup asks for the Pi's password once, for `sudo`. It copies the page to `~/city-window`, installs Chromium if
+   the image doesn't have it, opens the page full screen at login (and again if it ever closes), keeps the screen
+   awake, and dims it from 10 pm to 7 am. If the board comes up upside down, run the same line with `270`; the first
+   build needed `270`. Once the board is hosted, add `--hosted` to the first line to keep it fresh (see
    [Keep it fresh](#keep-it-fresh)).
 5. **Check it.** Touch should land where you tap. `vcgencmd measure_temp` should stay under about 70 °C in the case,
    and `vcgencmd get_throttled` should say `throttled=0x0`.
@@ -183,9 +183,9 @@ A new version of the page goes on the same way: build, copy, run the setup again
 | --- | --- |
 | The screen stays black | Check the ribbon at both ends (contacts the right way, latches down) and the power lead (red on pin 2, black on pin 6). It can take a minute to come on |
 | It's sideways or upside down | Run the setup again with the other number. Rotate only with the setup or the desktop's Screen Configuration, never in `cmdline.txt`, which turns the picture but not touch |
-| Your laptop can't find `arrivals.local` | Check the Wi-Fi name and password in Imager, and that your laptop is on the same network. A VPN can hide it |
+| Your laptop can't find `city-window.local` | Check the Wi-Fi name and password in Imager, and that your laptop is on the same network. A VPN can hide it |
 | The red light comes on, or a power warning | Use the official 27 W supply |
-| You want the desktop back | `sed -i '/arrivals/d' ~/.config/labwc/autostart`, then restart |
+| You want the desktop back | `sed -i '/city-window/d' ~/.config/labwc/autostart`, then restart |
 
 **Before you give it away**, add their Wi-Fi; the Pi keeps yours too. There's no on-screen setup for a new network
 yet.

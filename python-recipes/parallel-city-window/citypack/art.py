@@ -4,7 +4,7 @@
 2. Gemini redraws it in the house style (base.png, also the style reference for everything else).
 3. Gemini redraws that with a flat green sky and a flat magenta ground, so code can cut out just the city.
 4. Each transit vehicle: Parallel Images finds a real photo, Gemini draws a side-view sprite in the house style.
-Time of day, weather, the street and water are all code in the screen (screen/arrivals.js), the same for every city."""
+Time of day, weather, the street and water are all code in the screen (screen/city-window.js), the same for every city."""
 import io, json, pathlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Sets the Touch Display 2's backlight for the time of day: full by day, low at night, in the Pi's own time zone
-# (the one set in Imager, the recipient's). arrivals-dim.timer runs it as root every 10 minutes.
-# Change the hours or the night level here. To try a level by hand:  sudo sh ~/arrivals/kiosk/dim.sh 40
+# (the one set in Imager, the recipient's). city-window-dim.timer runs it as root every 10 minutes.
+# Change the hours or the night level here. To try a level by hand:  sudo sh ~/city-window/kiosk/dim.sh 40
 NIGHT_FROM=22 NIGHT_TO=7 NIGHT_PCT=20
 H=$(date +%-H)
 if [ -n "${1:-}" ]; then PCT=$1

@@ -1,4 +1,4 @@
-"""Arrivals city packs. Settings come from the environment, or from .env.local in this folder (see .env.example):
+"""City Window city packs. Settings come from the environment, or from .env.local in this folder (see .env.example):
 values already set in the environment win, and blank ones are skipped."""
 import os, pathlib
 

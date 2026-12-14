@@ -1,4 +1,4 @@
-/* Arrivals screen styles (device/player.html inlines them with screen/arrivals.js) */
+/* City Window screen styles (device/player.html inlines them with screen/city-window.js) */
 .screen { --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif; --f-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; --f-mono: "Martian Mono", ui-monospace, Menlo, Consolas, monospace }
 .screen [hidden] { display: none !important }
 /* ---------- device screen (its own fixed palette: this is the gadget's screen) ---------- */
@@ -25,7 +25,7 @@
 .screen .plane .jet { font-size: 22px; line-height: 22px; color: #FFFFFF }
 @keyframes fly { from { transform: translateX(-560px) } to { transform: translateX(1100px) } }
 
-/* V1 arrivals */
+/* V1: the home screen */
 .screen .v1-sky { left: 0; top: 0; width: 100%; height: 346px }
 .screen .v1-sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,8,20,0.45), rgba(6,8,20,0) 32%); z-index: 1; pointer-events: none }
 .screen .v1-city { position: absolute; left: 22px; top: 16px; z-index: 2; display: flex; flex-direction: column; gap: 2px }

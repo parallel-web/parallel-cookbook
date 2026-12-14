@@ -1,11 +1,11 @@
-/* Arrivals: the screen. device/player.html inlines it for the Raspberry Pi; any page can mount it.
-   Arrivals.mount(root, pack, opts) draws a 600-tall screen into root (1024 wide, or opts.width up to 1067 to fill a 16:9 panel) and returns { setSky, setBlocks, flip, open, close, hits, busy, destroy }.
+/* City Window: the screen. device/player.html inlines it for the Raspberry Pi; any page can mount it.
+   CityWindow.mount(root, pack, opts) draws a 600-tall screen into root (1024 wide, or opts.width up to 1067 to fill a 16:9 panel) and returns { setSky, setBlocks, flip, open, close, hits, busy, destroy }.
    opts.prefs ({ at, blocks, more, less }) and opts.onPrefs(prefs) add the board's "more of / less of" control (the device passes them).
    Everything that changes comes from the pack (made by citypack); the sky, weather, street and board logic are shared code.
    This file is the source of truth for the screen. */
 (function () {
 const SCREEN_HTML = `<div class="screen" id="screen">
-  <section class="variant" id="v-arrivals">
+  <section class="variant" id="v-window">
     <div class="skyhost v1-sky" id="sky-v1"></div>
     <button class="v1-city" data-open="clock"><b data-city></b><span data-when></span><span class="sub" data-here></span></button>
     <button class="wx" data-open="weather"><div><b data-temp></b><span data-wxlabel></span></div></button>
@@ -282,7 +282,7 @@ function landmarkCard(l) {
 
 /* ---------- sky: one cut-out drawing per city; light, weather, street and depth are shared code ---------- */
 const ART = DATA.art || { cityMeta: { w: 1024, h: 448, skyTop: 120, ground: 300, peakX: 512 } }, CM = ART.cityMeta, BH = Math.max(40, CM.ground - CM.skyTop);
-// layout per screen. Arrivals fills the full width; the street sits on the city's ground line.
+// layout per screen. The home screen fills the full width; the street sits on the city's ground line.
 function hostLayout(id) {
   const water = ART.water;
   const s = Math.max(1, SW / CM.w);  // a wider screen scales the drawing up a little so the city still spans it
@@ -675,5 +675,5 @@ return {
   destroy() { alive = false; clearInterval(timer); clearTimeout(idle); document.removeEventListener("keydown", onKey); root.innerHTML = ""; },
 };
 }
-window.Arrivals = { mount, SCREEN: { w: 1024, h: 600 } };
+window.CityWindow = { mount, SCREEN: { w: 1024, h: 600 } };
 })();
