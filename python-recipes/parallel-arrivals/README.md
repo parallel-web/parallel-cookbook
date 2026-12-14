@@ -25,17 +25,18 @@ sunrise, sunset and both clocks are worked out on the device. Tap any row, build
 
 ## Hardware
 
-| Part | Notes |
-| --- | --- |
-| Raspberry Pi 5 (4 or 8 GB) | |
-| Raspberry Pi Touch Display 2, 7" (720×1280, DSI) | one ribbon cable for picture and touch, powered from the Pi's pins |
-| Official Raspberry Pi 27 W USB-C power supply | |
-| 32 GB A2 microSD card | |
-| Raspberry Pi Active Cooler | with only a small heatsink, the first build ran at about 80 °C in the closed case |
-| Printed case | [Iain White's Touch Display 2 case](https://www.printables.com/model/1078765-raspberry-pi-touch-display-2-7-case-for-raspberry) (CC BY-NC, not included here) |
+| Part | About | Notes |
+| --- | --- | --- |
+| Raspberry Pi 5, 4 or 8 GB | $60–80 | |
+| Raspberry Pi Touch Display 2, 7" (720×1280, DSI) | $60 | One ribbon cable for picture and touch, and power from the Pi's pins. A small HDMI screen needs an adapter and USB power, and gave us dropouts |
+| Official Raspberry Pi 27 W USB-C power supply | $12 | With the plug for the country the display will live in; it takes any mains voltage |
+| 32 GB A2 microSD card | $10 | |
+| Raspberry Pi Active Cooler | $10 | With only a small heatsink, the first build ran at about 80 °C in the closed case. The Pi slows itself down at 85 °C |
+| Printed case | | [Iain White's Touch Display 2 case](https://www.printables.com/model/1078765-raspberry-pi-touch-display-2-7-case-for-raspberry) (CC BY-NC, not included here): `Body_More_Vents.stl` and `Stand.stl`, PLA or PETG, 0.2 mm layers, with supports |
+| Optional: Raspberry Pi 5 RTC battery | $5 | Keeps the clock right through a power cut with no Wi-Fi |
 
-About $150 in parts, plus the print. No soldering. [docs/HARDWARE.md](docs/HARDWARE.md) covers buying, assembly,
-the first start, checks, and what went wrong on the first build.
+About $150 plus the print. No soldering; the only tool is a small Phillips screwdriver. See
+[Put it on a Pi](#put-it-on-a-pi).
 
 ## Architecture
 
@@ -61,7 +62,7 @@ device/          player.html wraps the screen for the Pi; kiosk/ sets the Pi up
 configs/         five example cities: Boston, Jaipur, London, Seoul, Sydney
 gifts/           example.json: one person's board in a city that's already drawn
 api/, public/    the optional hosting project (vercel.json)
-docs/            HARDWARE.md, screenshot
+docs/            the screenshot
 ```
 
 ## Quick start
@@ -88,7 +89,7 @@ The first run draws the city, which takes 10 to 15 minutes. Each step caches int
 again costs nothing. `--force data` rebuilds the board with today's city list, and `--force data,research` asks for
 a new list too.
 
-To put it on a Pi, follow [docs/HARDWARE.md](docs/HARDWARE.md).
+To put it on a Pi, see [Put it on a Pi](#put-it-on-a-pi).
 
 ### Your own city
 
@@ -134,6 +135,67 @@ neighborhood, the blocks, a name, where the display sits. See [gifts/example.jso
 ```
 
 `gifts/` is gitignored except for the example, because gift files hold names and neighborhoods.
+
+## Put it on a Pi
+
+1. **Write the card.** In [Raspberry Pi Imager](https://www.raspberrypi.com/software/), choose Raspberry Pi 5,
+   Raspberry Pi OS (64-bit) with the desktop, then the card. In its settings, set the hostname `arrivals`, a username
+   and password, your Wi-Fi, the time zone where the display will live, and SSH with password login.
+2. **Put it together.**
+   - **Cooler:** peel the film off its pads, push its two spring pins through the holes beside the processor, and plug
+     its lead into FAN.
+   - **Ribbon:** use the cable whose ends differ (22-way to 15-way). The wide end goes into the back of the screen,
+     contacts facing away from it. The narrow end goes into **CAM/DISP 1** on the Pi, contacts facing the USB and
+     Ethernet ports. Push both latches down, and don't fold the cable sharply.
+   - **Screen power:** the short lead's single plug goes into **J1** on the screen. On the Pi's pin header, **red goes on
+     pin 2 (5 V) and black on pin 6 (ground)**, on the outer row at the end farthest from the USB ports.
+   - **Mount:** screw the Pi onto the screen's four posts with the M2.5 screws from its box, then put the card in and
+     plug in power last.
+3. **Let it start.** The screen comes up sideways, which is fine. Leave it for 5 minutes, and don't pull the plug: it
+   sets itself up from your Imager settings and may restart once. Then link your laptop, so later commands don't ask
+   for the password:
+
+   ```bash
+   ssh-copy-id <user>@arrivals.local
+   ```
+
+   Use the username you set in Imager; a wrong one gives "Permission denied" even with the right password. If SSH warns
+   that the host identification changed after you rewrote the card, run `ssh-keygen -R arrivals.local`.
+4. **Install the board.** From this folder, once the city's pack is made:
+
+   ```bash
+   .venv/bin/python -m citypack.device configs/sydney.json
+   scp -r device/dist/sydney <user>@arrivals.local:~/
+   ssh -t <user>@arrivals.local "cd ~/sydney && bash kiosk/setup-pi.sh 90 && sudo reboot"
+   ```
+
+   The setup asks for the Pi's password once, for `sudo`. It copies the page to `~/arrivals`, installs Chromium if the
+   image doesn't have it, opens the page full screen at login (and again if it ever closes), keeps the screen awake,
+   and dims it from 10 pm to 7 am. If the board comes up upside down, run the same line with `270`; the first build
+   needed `270`. Once the board is hosted, add `--hosted` to the first line to keep it fresh (see
+   [Keep it fresh](#keep-it-fresh)).
+5. **Check it.** Touch should land where you tap. `vcgencmd measure_temp` should stay under about 70 °C in the case,
+   and `vcgencmd get_throttled` should say `throttled=0x0`.
+
+A new version of the page goes on the same way: build, copy, run the setup again.
+
+| If | Then |
+| --- | --- |
+| The screen stays black | Check the ribbon at both ends (contacts the right way, latches down) and the power lead (red on pin 2, black on pin 6). It can take a minute to come on |
+| It's sideways or upside down | Run the setup again with the other number. Rotate only with the setup or the desktop's Screen Configuration, never in `cmdline.txt`, which turns the picture but not touch |
+| Your laptop can't find `arrivals.local` | Check the Wi-Fi name and password in Imager, and that your laptop is on the same network. A VPN can hide it |
+| The red light comes on, or a power warning | Use the official 27 W supply |
+| You want the desktop back | `sed -i '/arrivals/d' ~/.config/labwc/autostart`, then restart |
+
+**Before you give it away**, add their Wi-Fi; the Pi keeps yours too. There's no on-screen setup for a new network
+yet.
+
+```bash
+sudo nmcli connection add type wifi con-name theirs ssid "<their network>" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<password>"
+```
+
+Turn on [Raspberry Pi Connect](https://www.raspberrypi.com/software/connect/) as well, to see its screen and open a
+terminal on it from your browser once it's at their place.
 
 ## Keep it fresh
 
