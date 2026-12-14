@@ -167,15 +167,8 @@ def name_match(query, name):
     return overlap + 0.2 * difflib.SequenceMatcher(None, " ".join(q), " ".join(n)).ratio()
 
 
-def km_between(lat1, lon1, lat2, lon2):
-    """Straight-line distance in km."""
-    p1, p2, dl = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
-    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return round(12742 * math.asin(math.sqrt(a)), 2)
-
-
 def walk(km):
-    return max(1, round((km or 0) * 1000 / 80))
+    return max(1, round(km * 1000 / 80)) if km is not None else None
 
 
 def clean_name(n, places=()):
@@ -194,21 +187,31 @@ def what_from(p, fallback="Café"):
     return fallback
 
 
+def parse_day(s, allow_month=False):
+    """A structured answer can still contain an impossible calendar date."""
+    s = (s or "").strip()
+    if allow_month and re.fullmatch(r"\d{4}-\d{2}", s):
+        s += "-01"
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        try:
+            return dt.date.fromisoformat(s)
+        except ValueError:
+            pass
+    return None
+
+
 def day(s, fmt="%b %-d"):
     """'2026-10-13' -> 'Oct 13'; '2026-10' -> 'October'; anything else unchanged."""
-    m = re.match(r"(\d{4})-(\d{2})(?:-(\d{2}))?$", (s or "").strip())
-    if not m:
-        return s or ""
-    return dt.date(int(m[1]), int(m[2]), int(m[3])).strftime(fmt) if m[3] else dt.date(int(m[1]), int(m[2]), 1).strftime("%B")
+    d = parse_day(s, allow_month=True)
+    return d.strftime("%B" if len(s.strip()) == 7 else fmt) if d else s or ""
 
 
 def within(s, start, end):
     """Is a YYYY-MM-DD (or YYYY-MM) date between start and end? Answers outside a section's window are dropped."""
-    m = re.match(r"(\d{4})-(\d{2})(?:-(\d{2}))?$", (s or "").strip())
-    if not m:
+    d = parse_day(s, allow_month=True)
+    if not d:
         return False
-    d = dt.date(int(m[1]), int(m[2]), int(m[3] or 1))
-    return (start.replace(day=1) if not m[3] else start) <= d <= end
+    return (start.replace(day=1) if len(s.strip()) == 7 else start) <= d <= end
 
 
 def sun_times(lat, lon, date, tz):
@@ -244,11 +247,6 @@ def photo_for(d, key, objective, query, min_w=400):
     return None
 
 
-def parse_day(s):
-    m = re.match(r"(\d{4})-(\d{2})-(\d{2})$", (s or "").strip())
-    return dt.date(int(m[1]), int(m[2]), int(m[3])) if m else None
-
-
 def run(cfg, d, force=False, force_research=False, city_store=None):
     p = d / "data.json"
     if p.exists() and not force:
@@ -269,38 +267,36 @@ def run(cfg, d, force=False, force_research=False, city_store=None):
     more, less = words(board.get("more")), words(board.get("less"))  # set on the display (hosting.py reads them from prefs.json)
     t = taste(ticked, more, less)
 
-    def places(query, km=8.0, n=5):  # a Places search near home, kept for a month
-        key = f"places:{query}|{km}"
+    def places(query, km=8.0, n=5):  # distance_km is relative to the search center
+        query = query.strip()[:200]
+        key = f"places:{country}|{home}|{query}|{km}|{n}"
         if key not in cache:
             cache[key] = {"at": stamp.isoformat(), "result": P.places(query, home, country, km, n)}
         return cache[key]["result"]
 
-    def places_at(query, where, km, n=5):  # a Places search around somewhere else in the city, kept for a month
-        key = f"places:{query}|{km}|@{where}"
-        if key not in cache:
-            cache[key] = {"at": stamp.isoformat(), "result": P.places(query, where, country, km, n)}
-        return cache[key]["result"]
-
-    def locate(it, near_home=False):
-        """The Places result that is this item's place, searched around its own neighborhood (a search around home finds
-        nearby namesakes), with the distance from home worked out from its coordinates. None if Places can't find it."""
+    def locate(it):
+        """Keep the venue's address or neighborhood in the query to disambiguate namesakes."""
         name, area = it["place"].split(",")[0], (it.get("area") or "").strip()
-        anchor = home if near_home or not area or area.lower() in whole else f"{area}, {city}"
-        best = max(places_at(it["place"], anchor, LOCATE_KM), key=lambda r: name_match(name, r["name"]), default=None)
-        if not best or name_match(name, best["name"]) < 0.5 or best.get("latitude") is None: return None
-        return {**best, "distance_km": km_between(lat, lon, best["latitude"], best["longitude"])}
+        query = f"{name}, {area}" if area and "," not in it["place"] else it["place"]
+        best = max(places(query, LOCATE_KM), key=lambda r: name_match(name, r["name"]), default=None)
+        if best and name_match(name, best["name"]) >= 0.5 and best.get("distance_km") is not None:
+            return best
 
     def area_km(area):  # roughly how far a neighborhood is: the first thing Places finds there
-        r = places_at(f"{area}, {city}", f"{area}, {city}", 3, 1)
-        return km_between(lat, lon, r[0]["latitude"], r[0]["longitude"]) if r and r[0].get("latitude") is not None else None
+        r = places(f"{area}, {city}", LOCATE_KM, 1)
+        return r[0].get("distance_km") if r else None
 
-    g = places(home, 3, 1)[0]
-    lat, lon, tz = g["latitude"], g["longitude"], g.get("timezone") or "UTC"
+    # A nearby business is close enough for sun times, but can be kilometres from the search center.
+    g = next((r for query in (home, "restaurants") for r in places(query, 3)
+              if r.get("latitude") is not None and r.get("longitude") is not None and r.get("timezone")), None)
+    if not g:
+        raise ValueError(f"Places found no coordinates and time zone near {home}. Check home.query and country.")
+    lat, lon, tz = g["latitude"], g["longitude"], g["timezone"]
     now = dt.datetime.now(ZoneInfo(tz))
     today = now.date()
     v = cfg.get("visit")
     dates = []
-    if v:  # the next two weekends, Friday and Saturday
+    if v and v.get("from") and v.get("to"):  # setup only knows the destination until the giver adds an origin
         dd = today + dt.timedelta(days=1)
         while len(dates) < 4:
             if dd.weekday() in (4, 5): dates.append(dd)
@@ -322,7 +318,7 @@ def run(cfg, d, force=False, force_research=False, city_store=None):
         # Places for every place the list and their answer name: how far from home, so far ones drop off
         named = lambda it: it["place"].strip() and it["place"].split(",")[0].strip().lower() not in whole
         jobs = [it for it in items if named(it) and not wide(it)] + [c for c in asked if named(c)]
-        found = {id(it): x for it, x in zip(jobs, ex.map(lambda it: locate(it, near_home="area" not in it), jobs))}
+        found = {id(it): x for it, x in zip(jobs, ex.map(locate, jobs))}
         # a place Places can't find is measured by its neighborhood instead, so a far one still drops off
         areas = sorted({it["area"].strip() for it in items if id(it) in found and not found[id(it)] and (it.get("area") or "").strip() and it["area"].strip().lower() not in whole})
         by_area = dict(zip(areas, ex.map(area_km, areas)))
@@ -340,13 +336,16 @@ def run(cfg, d, force=False, force_research=False, city_store=None):
         for dd, f in f_fares:
             try: rs = f.result()
             except Exception as e: print("flights failed", dd, e); rs = None  # noqa: BLE001,E701  (one date failing doesn't stop the board)
-            if rs:
-                x = min(rs, key=lambda q: q.get("price", 1e9)); o = x["outbound"]
-                fares.append({"d": dd.isoformat(), "p": int(x["price"]), "from": o["departure_airport"], "num": o["segments"][0]["flight_number"], "dep": o["departure_time"], "stops": o.get("stops", 0)})
+            # Flights can return itineraries without a quoted price.
+            priced = (r for r in rs or [] if r.get("price") is not None and r["outbound"]["segments"])
+            x = min(priced, key=lambda r: r["price"], default=None)
+            if x:
+                o = x["outbound"]
+                fares.append({"d": dd.isoformat(), "p": round(x["price"]), "from": o["departure_airport"], "num": o["segments"][0]["flight_number"], "dep": o["departure_time"], "stops": o.get("stops", 0)})
         try:
             wx = f_wx.result()
         except Exception as e:  # noqa: BLE001
-            print("weather failed", e); wx = {"temp": 0, "unit": "F", "sky": "Clear", "wind": "", "tomorrow": ""}
+            print("weather failed", e); wx = {"temp": None, "unit": "", "sky": "", "wind": "", "tomorrow": ""}
 
         spots, seen = [], set()
         for x in (f_coffee.result() if f_coffee else []):
@@ -405,7 +404,7 @@ def run(cfg, d, force=False, force_research=False, city_store=None):
         "now": {"day": now.strftime("%A").lower(), "min": now.hour * 60 + now.minute, "there": now.strftime("%-I:%M %p"), "thereDay": now.strftime("%A"),
                 "here": here.strftime("%-I:%M %p") if here else "", "hereDay": here.strftime("%A") if here else "", "hereCity": cfg.get("giver", {}).get("city", ""),
                 "offsetH": round((here.utcoffset() - now.utcoffset()).total_seconds() / 3600) if here else 0},
-        "weather": {"temp": round(wx["temp"]), "unit": wx["unit"], "sky": wx["sky"], "wind": wx["wind"], "tomorrow": wx["tomorrow"],
+        "weather": {"temp": round(wx["temp"]) if wx["temp"] is not None else None, "unit": wx["unit"], "sky": wx["sky"], "wind": wx["wind"], "tomorrow": wx["tomorrow"],
                     "sunrise": fmt_min(rise), "sunset": fmt_min(sset), "riseMin": rise, "setMin": sset},
         "giverTz": giver_tz, "fromName": cfg.get("from_name") or "", "toName": cfg.get("to_name") or "", "places": spots, "events": evs, "news": nws, "custom": cust, "fares": fares, "photos": photos,
         "board": {"blocks": [b for b in ticked if b in SECTIONS], "custom": {"label": custom.get("label", "YOUR PICKS"), "ask": custom["ask"]} if custom else None,

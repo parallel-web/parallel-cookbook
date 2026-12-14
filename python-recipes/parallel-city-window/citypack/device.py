@@ -29,6 +29,11 @@ def inline_fonts():
     return "\n".join(out)
 
 
+def script_json(value):
+    """Keep researched text in the JSON literal even if it contains a closing script tag."""
+    return json.dumps(value).replace("<", "\\u003c")
+
+
 def export(cfg, url=None, prefs=None):
     slug = cfg["slug"]
     pack = json.loads((ROOT / "packs" / slug / "pack.json").read_text())
@@ -39,9 +44,9 @@ def export(cfg, url=None, prefs=None):
     html = (tpl.replace("__FONTS__", inline_fonts())
                .replace("__CSS__", (ROOT / "screen" / "city-window.css").read_text())
                .replace("__ENGINE__", (ROOT / "screen" / "city-window.js").read_text())
-               .replace("__PACK_URL__", json.dumps(url))
-               .replace("__PREFS__", json.dumps(prefs))
-               .replace("__PACK__", json.dumps(pack)))
+               .replace("__PACK_URL__", script_json(url))
+               .replace("__PREFS__", script_json(prefs))
+               .replace("__PACK__", script_json(pack)))
     (out / "index.html").write_text(html)
     (out / "pack.json").write_text(json.dumps(pack))
     (out / "gift.json").write_text(json.dumps(cfg, indent=2))

@@ -30,12 +30,14 @@ sed -i '/city-window/d' "$AUTO"   # drop the line from any earlier setup
 echo "bash $DEST/kiosk/start.sh &" >> "$AUTO"
 
 echo "Dimming the screen at night (10 pm to 7 am, Pi time; change it in kiosk/dim.sh)"
+# The timer runs as root. Install a root-owned copy outside the kiosk user's writable bundle.
+sudo install -D -o root -g root -m 0755 "$DEST/kiosk/dim.sh" /usr/local/lib/city-window/dim.sh
 sudo tee /etc/systemd/system/city-window-dim.service >/dev/null <<UNIT
 [Unit]
 Description=City Window: set the screen brightness for the time of day
 [Service]
 Type=oneshot
-ExecStart=/bin/sh $DEST/kiosk/dim.sh
+ExecStart=/bin/sh /usr/local/lib/city-window/dim.sh
 UNIT
 sudo tee /etc/systemd/system/city-window-dim.timer >/dev/null <<UNIT
 [Unit]

@@ -1,6 +1,6 @@
 """Art step: one drawing per city, made once.
 
-1. Parallel Images finds freely licensed photos of the skyline view; the best one is the reference.
+1. Parallel Images finds candidate photos of the skyline view; the best one is the reference.
 2. Gemini redraws it in the house style (base.png, also the style reference for everything else).
 3. Gemini redraws that with a flat green sky and a flat magenta ground, so code can cut out just the city.
 4. Each transit vehicle: Parallel Images finds a real photo, Gemini draws a side-view sprite in the house style.
@@ -72,12 +72,10 @@ def gen_image(parts, out, aspect="21:9"):
 def skyline_reference(cfg, d):
     sk = cfg["skyline"]
     cache = d / "skyline_candidates.json"
-    if cache.exists():
-        cands = json.loads(cache.read_text())
-    else:
+    cands = json.loads(cache.read_text()) if cache.exists() else []
+    if not cands:
         res = P.images(f"Wide, freely licensed photo (Pexels, Unsplash, Pixabay or Wikimedia Commons) of {sk['view']}, the most recognizable view of the city's skyline",
                        sk.get("queries") or [sk["view"]], n=12)
-        cands = []
         for i, x in enumerate(res):
             src = x.get("source_page_url") or ""
             score = max([v for k, v in FREE.items() if k in host_of(src) or k in host_of(x.get("image_url"))] or [0])
@@ -89,6 +87,8 @@ def skyline_reference(cfg, d):
             sat = np.asarray(Image.open(out).convert("HSV"))[:, :, 1].mean() / 255
             score += (1 if size[0] >= 1400 else 0) + (1 if 1.45 <= aspect <= 3.2 else 0) - (3 if sat < 0.12 else 0)  # skip black-and-white shots
             cands.append({"file": out.name, "score": score, "source": src, "title": x.get("title"), "size": size})
+        if not cands:
+            raise SystemExit("No usable skyline photos found. Check the connection or change skyline.queries and retry.")
         cands.sort(key=lambda c: -c["score"])
         cache.write_text(json.dumps(cands, indent=1))
         # contact sheet so a person can override the pick in the config
@@ -97,8 +97,6 @@ def skyline_reference(cfg, d):
             im = Image.open(d / c["file"]); im.thumbnail((316, 180))
             sheet.paste(im, ((i % 4) * 320, (i // 4) * 210)); dr.text(((i % 4) * 320 + 4, (i // 4) * 210 + 184), f"{i}: score {c['score']} {host_of(c['source'])}", fill="black")
         sheet.save(d / "skyline_candidates.jpg", quality=80)
-    if not cands:
-        raise SystemExit("No usable skyline photos found. Add better skyline.queries to the config.")
     pick = sk.get("pick")
     if pick is None:
         pick = judge(cfg, d, cands)
@@ -106,7 +104,7 @@ def skyline_reference(cfg, d):
 
 
 def judge(cfg, d, cands):
-    """Gemini looks at the freely licensed candidates and picks the most recognizable view of the city."""
+    """Pick the most recognizable view. The score does not verify a photo's license."""
     from google.genai import types
     free = [i for i, c in enumerate(cands) if c["score"] >= 2] or list(range(len(cands)))
     free = free[:8]

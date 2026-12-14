@@ -26,6 +26,7 @@ if (opts.touch) root.querySelector("#screen").classList.add("touch");  // a real
 const $ = (s, r = root) => r.querySelector(s);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let alive = true;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const NAME = opts.name || DATA.fromName || "";  // the person who lives here and sent the frame
 const WHOSE = NAME ? NAME + "'s" : "home";
 /* ---------- data helpers ---------- */
@@ -39,13 +40,18 @@ const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m;
 const fmt = (m, compact) => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; if (h === 0 && mm === 0) return compact ? "12AM" : "midnight"; const ap = h < 12 ? "AM" : "PM"; const h12 = h % 12 || 12; return compact ? `${h12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${ap}` : `${h12}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${ap}`; };
 const spans = (p, day) => (p.hours[day] || []).map(s => { const o = toMin(s.opens); let c = toMin(s.closes); if (c <= o) c += 1440; return [o, c]; });
 function status(p) {
+  const i = DAYS.indexOf(TODAY);
+  // Opening intervals belong to the day they start, including those that cross midnight.
+  for (const [, end] of spans(p, DAYS[(i + 6) % 7])) {
+    const close = end - 1440;
+    if (NOW < close) return { open: true, text: `Open till ${fmt(close)}`, flap: `OPEN TIL ${fmt(close, 1)}`, close };
+  }
   for (const [o, c] of spans(p, TODAY)) if (o <= NOW && NOW < c) return { open: true, text: `Open till ${fmt(c)}`, flap: `OPEN TIL ${fmt(c, 1)}`, close: c };
   for (const [o] of spans(p, TODAY)) if (NOW < o) return { open: false, text: `Opens ${fmt(o)}`, flap: `OPENS ${fmt(o, 1)}` };
-  const i = DAYS.indexOf(TODAY);
   for (let k = 1; k <= 7; k++) { const d = DAYS[(i + k) % 7]; const s = spans(p, d); if (s.length) return { open: false, text: `Closed now · opens ${k === 1 ? "tomorrow " : d[0].toUpperCase() + d.slice(1, 3) + " "}${fmt(s[0][0])}`, flap: k === 1 ? `OPENS ${fmt(s[0][0], 1)}` : `OPENS ${d.slice(0, 3).toUpperCase()}` }; }
   return { open: false, text: "No hours listed", flap: "NO HOURS" };
 }
-const OPEN_NOW = DATA.places.filter(p => !p.new && p.walk <= 6 && status(p).open).sort((a, b) => status(a).close - status(b).close);
+const OPEN_NOW = DATA.places.filter(p => !p.new && p.walk != null && p.walk <= 6 && status(p).open).sort((a, b) => status(a).close - status(b).close);
 const cheapest = DATA.fares.length ? DATA.fares.reduce((a, b) => (b.p < a.p ? b : a)) : null;
 const dt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
@@ -56,7 +62,7 @@ function setFlaps(el, text, animate = true) {
   const cells = [...el.children]; text = text.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").padEnd(cells.length).slice(0, cells.length);
   cells.forEach((c, i) => {
     const t = text[i]; if (c.dataset.v === t) return; c.dataset.v = t;
-    const done = () => { c.innerHTML = t === " " ? "&nbsp;" : t; c.classList.remove("spin"); };
+    const done = () => { c.textContent = t === " " ? "\u00a0" : t; c.classList.remove("spin"); };
     if (!animate || reduce) return done();
     let k = 3 + Math.floor(Math.random() * 7);
     const tick = () => { if (k-- <= 0) return done(); c.textContent = CH[1 + Math.floor(Math.random() * (CH.length - 1))]; c.classList.remove("spin"); void c.offsetWidth; c.classList.add("spin"); setTimeout(tick, 55); };
@@ -152,71 +158,62 @@ function hbar(p, day, now, theme) {
   return `<div class="hbar${sp.length ? "" : " closedtoday"}"${theme === "dark" ? ' style="background:#2A2A26"' : ""}>${segs}${mark}</div>`;
 }
 const ticks = () => `<div class="ticks"><span>6a</span><span>noon</span><span>6p</span><span>midnight</span><span>6a</span></div>`;
-function qr(seed) {
-  const n = 25, cv = document.createElement("canvas"); cv.width = cv.height = n; const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, n, n); g.fillStyle = "#111";
-  let x = seed * 9301 + 49297; const rnd = () => (x = (x * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (rnd() > 0.52) g.fillRect(i, j, 1, 1);
-  [[0, 0], [n - 7, 0], [0, n - 7]].forEach(([a, b]) => { g.fillStyle = "#111"; g.fillRect(a, b, 7, 7); g.fillStyle = "#fff"; g.fillRect(a + 1, b + 1, 5, 5); g.fillStyle = "#111"; g.fillRect(a + 2, b + 2, 3, 3); });
-  return cv.toDataURL();
-}
-const qrBlock = (seed, cap) => `<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><img class="qr" alt="QR code placeholder" src="${qr(seed)}"><div class="qrcap">${cap}</div></div>`;
-const photoBlock = (key, fallback) => { const ph = key && DATA.photos[key]; return ph ? `<div class="photo" style="background-image:url(${ph.src})"></div><div class="credit">Photo found with Parallel Images · ${ph.credit}</div>` : `<div class="photo nophoto">${fallback}</div><div class="credit">No photo yet</div>`; };
+// Only a bundled image or a hosted photo URL may enter a CSS url().
+const photoSrc = src => /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(src) && !/[\s"'()\\<>]/.test(src) ? esc(src) : "";
+const photoBlock = (key, fallback) => { const ph = key && DATA.photos[key]; return ph ? `<div class="photo" style="background-image:url(${photoSrc(ph.src)})"></div><div class="credit">Photo found with Parallel Images · ${esc(ph.credit)}</div>` : `<div class="photo nophoto">${esc(fallback)}</div><div class="credit">No photo yet</div>`; };
 function placeCard(p) {
   const s = status(p);
-  const chips = [`<span class="chip ${s.open ? "open" : "closed"}">● ${s.text.toUpperCase()}</span>`];
-  if (p.star) chips.push(`<span class="chip star">★ ${NAME ? NAME.toUpperCase() + "'S SPOT" : "A FAVOURITE"}</span>`);
+  const chips = [`<span class="chip ${s.open ? "open" : "closed"}">● ${esc(s.text.toUpperCase())}</span>`];
+  if (p.star) chips.push(`<span class="chip star">★ ${NAME ? esc(NAME.toUpperCase()) + "'S SPOT" : "A FAVOURITE"}</span>`);
   if (p.new) chips.push(`<span class="chip new">NEW</span>`);
-  const why = p.star ? (NAME ? "One of [Name]'s spots, picked when the gift was made." : "A favourite spot, picked when the gift was made.") : p.new ? `${p.new}. On the board because it opened in the last 60 days.` : `${s.open ? "Open now, " : ""}${p.walk} minutes from [Name]'s.`;
+  const why = p.star ? (NAME ? "One of [Name]'s spots, picked when the gift was made." : "A favourite spot, picked when the gift was made.") : p.new ? `${p.new}. On the board because it opened in the last 60 days.` : p.walk ? `${s.open ? "Open now, " : ""}${p.walk} minutes from [Name]'s.` : "";
   const week = DAYS.map(d => `<span>${d.slice(0, 3).toUpperCase()}</span>${hbar(p, d, d === TODAY)}`).join("");
   return `<div class="pcard">
     <div>${photoBlock(p.photo, p.name[0])}</div>
     <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
       <div style="display: flex; gap: 6px; flex-wrap: wrap">${chips.join("")}</div>
-      <div><div class="big">${p.name}</div><div style="font-size: 16px; color: #3C3A35">${[p.what, p.walk ? `${p.walk} min walk from [Name]'s` : p.km ? `${p.km} km from [Name]'s` : ""].filter(Boolean).join(" · ")}</div>${p.blurb ? `<div style="font-size: 15px; margin-top: 4px">${p.blurb}</div>` : ""}</div>
+      <div><div class="big">${esc(p.name)}</div><div style="font-size: 16px; color: #3C3A35">${esc([p.what, p.walk ? `${p.walk} min walk from [Name]'s` : p.km ? `${p.km} km from [Name]'s` : ""].filter(Boolean).join(" · "))}</div>${p.blurb ? `<div style="font-size: 15px; margin-top: 4px">${esc(p.blurb)}</div>` : ""}</div>
       <div><div class="k" style="margin-bottom: 5px">TODAY</div>${hbar(p, TODAY, true)}${ticks()}</div>
       <div class="week">${week}</div>
-      <div class="why">${why}</div>
-      <div class="foot">Hours and walk: Parallel Places${p.source ? ` · ${p.source}` : ""}.</div>
+      <div class="why">${esc(why)}</div>
+      <div class="foot">Hours and walk: Parallel Places${p.source ? ` · ${esc(p.source)}` : ""}.</div>
     </div>
-    <div style="padding-top: 40px">${qrBlock(p.name.length, "Scan to open it on your phone")}</div>
   </div>`;
 }
 function eventCard(e) {
   return `<div class="pcard">
     <div>${photoBlock(e.photo, e.time)}</div>
     <div style="display: flex; flex-direction: column; gap: 10px">
-      <div><span class="chip tonight">${e.tonight ? "TONIGHT · " + e.time : !e.date ? "THIS WEEK" : e.ongoing ? "ON NOW" + (e.until ? " · UNTIL " + dt(e.until).toUpperCase() : "") : dt(e.date).toUpperCase() + (e.time && e.time.includes(":") ? " · " + e.time : "")}</span></div>
-      <div><div class="big">${e.title}</div><div style="font-size: 16px; color: #3C3A35">${e.venue}${e.walk ? ` · ${e.walk} min walk` : e.km ? ` · ${e.km} km away` : ""}${e.price ? " · " + e.price : ""}</div></div>
-      <div class="why">${e.blurb}</div>
-      <div class="foot">Found with ${e.via || "the Parallel Responses API"} · ${e.source}${e.walk ? " · walk: Parallel Places" : ""}</div>
+      <div><span class="chip tonight">${esc(e.tonight ? "TONIGHT · " + e.time : !e.date ? "THIS WEEK" : e.ongoing ? "ON NOW" + (e.until ? " · UNTIL " + dt(e.until).toUpperCase() : "") : dt(e.date).toUpperCase() + (e.time && e.time.includes(":") ? " · " + e.time : ""))}</span></div>
+      <div><div class="big">${esc(e.title)}</div><div style="font-size: 16px; color: #3C3A35">${esc(e.venue)}${e.walk ? ` · ${esc(e.walk)} min walk` : e.km ? ` · ${esc(e.km)} km away` : ""}${esc(e.price ? " · " + e.price : "")}</div></div>
+      <div class="why">${esc(e.blurb)}</div>
+      <div class="foot">Found with ${esc(e.via || "the Parallel Responses API")} · ${esc(e.source)}${e.walk ? " · walk: Parallel Places" : ""}</div>
     </div>
-    <div style="padding-top: 40px">${qrBlock(e.title.length + 7, "Scan for tickets and details")}</div>
   </div>`;
 }
 function newsCard(focus) {
   if (!DATA.news.length) return `<div class="k">LOCAL NEWS</div><p>No local news this week.</p>`;
   const items = [...DATA.news].sort((a, b) => (b.key === focus) - (a.key === focus)), f = items[0], ph = DATA.photos[f.photo];
-  return `<div class="k">LOCAL NEWS · ${DATA.city.toUpperCase()} · THIS WEEK</div>
+  return `<div class="k">LOCAL NEWS · ${esc(DATA.city.toUpperCase())} · THIS WEEK</div>
     <div class="ncard">
-      <div>${ph ? `<div class="photo-wide" style="height: 230px; background-image:url(${ph.src})"></div><div class="credit">Photo found with Parallel Images · ${ph.credit}</div>` : ""}</div>
+      <div>${ph ? `<div class="photo-wide" style="height: 230px; background-image:url(${photoSrc(ph.src)})"></div><div class="credit">Photo found with Parallel Images · ${esc(ph.credit)}</div>` : ""}</div>
       <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
-        <h3 style="margin: 0; font: 800 28px/1.1 var(--f-display)">${f.h}</h3><p style="margin: 0; font-size: 15px; line-height: 1.5">${f.sum}</p><div class="foot">${f.outlet} · ${f.date}${f.place ? ` · ${f.place}${f.walk ? `, ${f.walk} min walk` : f.km ? `, ${f.km} km away` : ""}` : ""} · found with ${f.via || "the Parallel Responses API"}</div>
-        <div class="nthumbs" style="margin-top: 10px; border-top: 1px solid #DCD6C8; padding-top: 12px">${items.slice(1, 3).map(n => `<button class="nthumb" data-open="${n.key}"><div style="background-image:url(${(DATA.photos[n.photo] || {}).src || ""})"></div><div><div style="font: 700 16px/1.25 var(--f-display)">${n.h}</div><div class="foot">${n.outlet} · ${n.date}</div></div></button>`).join("")}</div>
+        <h3 style="margin: 0; font: 800 28px/1.1 var(--f-display)">${esc(f.h)}</h3><p style="margin: 0; font-size: 15px; line-height: 1.5">${esc(f.sum)}</p><div class="foot">${esc(f.outlet)} · ${esc(f.date)}${f.place ? ` · ${esc(f.place)}${f.walk ? `, ${esc(f.walk)} min walk` : f.km ? `, ${esc(f.km)} km away` : ""}` : ""} · found with ${esc(f.via || "the Parallel Responses API")}</div>
+        <div class="nthumbs" style="margin-top: 10px; border-top: 1px solid #DCD6C8; padding-top: 12px">${items.slice(1, 3).map(n => `<button class="nthumb" data-open="${esc(n.key)}"><div style="background-image:url(${photoSrc(DATA.photos[n.photo]?.src)})"></div><div><div style="font: 700 16px/1.25 var(--f-display)">${esc(n.h)}</div><div class="foot">${esc(n.outlet)} · ${esc(n.date)}</div></div></button>`).join("")}</div>
       </div>
     </div>`;
 }
 function flightCard() {
   if (!cheapest) return `<div class="k">COME VISIT</div><p>No fares yet.</p>`;
   const f = DATA.fares, max = Math.max(...f.map(x => x.p));
-  return `<div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 24px">
+  return `<div style="display: grid; grid-template-columns: minmax(0, 1fr)">
     <div>
       <div class="k">COME VISIT · CHEAPEST OF ${f.length} DAYS CHECKED</div>
-      <div class="big" style="font-size: 56px">$${cheapest.p}</div>
-      <div style="font-size: 16px; color: #3C3A35">${dt(cheapest.d)} · ${cheapest.from} → ${DATA.visit.to.join("/")} · ${cheapest.stops ? cheapest.stops + " stop" + (cheapest.stops > 1 ? "s" : "") : "nonstop"} · ${cheapest.num} · leaves ${fmt(toMin(cheapest.dep.slice(11, 16)))}</div>
-      <div class="fare-bars">${f.map(x => `<div class="fb${x.p === cheapest.p ? " lo" : ""}"><span>$${x.p}</span><div style="height:${Math.round(x.p / max * 120)}px"></div><span>${dt(x.d).replace(",", "")}</span><span style="font-weight: 400">${x.from}</span></div>`).join("")}</div>
-      <div class="foot" style="margin-top: 10px">One-way fares${DATA.visit.fromLabel ? " from " + DATA.visit.fromLabel : ""}, from Parallel Flights, as of the last board update.</div>
+      <div class="big" style="font-size: 56px">$${esc(cheapest.p)}</div>
+      <div style="font-size: 16px; color: #3C3A35">${dt(cheapest.d)} · ${esc(cheapest.from)} → ${esc(DATA.visit.to.join("/"))} · ${esc(cheapest.stops ? cheapest.stops + " stop" + (cheapest.stops > 1 ? "s" : "") : "nonstop")} · ${esc(cheapest.num)} · leaves ${fmt(toMin(cheapest.dep.slice(11, 16)))}</div>
+      <div class="fare-bars">${f.map(x => `<div class="fb${x.p === cheapest.p ? " lo" : ""}"><span>$${esc(x.p)}</span><div style="height:${Math.round(x.p / max * 120)}px"></div><span>${dt(x.d).replace(",", "")}</span><span style="font-weight: 400">${esc(x.from)}</span></div>`).join("")}</div>
+      <div class="foot" style="margin-top: 10px">One-way fares${esc(DATA.visit.fromLabel ? " from " + DATA.visit.fromLabel : "")}, from Parallel Flights, as of the last board update.</div>
     </div>
-    <div style="padding-top: 40px">${qrBlock(cheapest.p, "Scan to book on your phone")}</div>
   </div>`;
 }
 function clockCard() {
@@ -225,42 +222,42 @@ function clockCard() {
   const w = DATA.weather, n = DATA.now, hasWx = w.temp != null;
   const thereLine = [n.thereDay, w.sunrise && w.sunset ? `sunrise ${w.sunrise}, sunset ${w.sunset}` : ""].filter(Boolean).join(" · ");
   return `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px">
-    <div><div class="k">THERE · ${DATA.city.toUpperCase()}</div>${n.there ? `<div class="big" style="font-size: 64px">${n.there}</div>` : ""}${thereLine ? `<div style="font-size: 16px">${thereLine}</div>` : ""}</div>
-    ${n.hereCity ? `<div><div class="k">HERE · ${n.hereCity.toUpperCase()}</div><div class="big" style="font-size: 64px; color: #6B6559">${n.here}</div><div style="font-size: 16px">${n.hereDay}${n.offsetH ? ` · they're ${Math.abs(n.offsetH)} hours ${n.offsetH > 0 ? "behind" : "ahead of"} you` : ""}</div></div>` : "<div></div>"}
+    <div><div class="k">THERE · ${esc(DATA.city.toUpperCase())}</div>${n.there ? `<div class="big" style="font-size: 64px">${esc(n.there)}</div>` : ""}${thereLine ? `<div style="font-size: 16px">${esc(thereLine)}</div>` : ""}</div>
+    ${n.hereCity ? `<div><div class="k">HERE · ${esc(n.hereCity.toUpperCase())}</div><div class="big" style="font-size: 64px; color: #6B6559">${esc(n.here)}</div><div style="font-size: 16px">${esc(n.hereDay)}${n.offsetH ? ` · they're ${Math.abs(n.offsetH)} hours ${n.offsetH > 0 ? "behind" : "ahead of"} you` : ""}</div></div>` : "<div></div>"}
     ${hasWx ? `<div style="grid-column: 1 / 3; border-top: 1px solid #DCD6C8; padding-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px">
-      <div><div class="k">RIGHT NOW THERE</div><div style="font: 700 28px var(--f-display)">${TF}°F / ${TC}°C · ${w.sky}</div>${w.wind ? `<div style="font-size: 15px">Wind ${w.wind}</div>` : ""}</div>
-      ${w.tomorrow ? `<div><div class="k">TOMORROW</div><div style="font: 700 22px/1.25 var(--f-display)">${w.tomorrow}</div></div>` : "<div></div>"}
+      <div><div class="k">RIGHT NOW THERE</div><div style="font: 700 28px var(--f-display)">${esc(TF)}°F / ${esc(TC)}°C · ${esc(w.sky)}</div>${w.wind ? `<div style="font-size: 15px">Wind ${esc(w.wind)}</div>` : ""}</div>
+      ${w.tomorrow ? `<div><div class="k">TOMORROW</div><div style="font: 700 22px/1.25 var(--f-display)">${esc(w.tomorrow)}</div></div>` : "<div></div>"}
     </div>` : ""}
     <div class="foot" style="grid-column: 1 / 3">${hasWx ? "Weather found with Parallel. Clocks and sun times are worked out on the device." : "The weather and local time show up once the city is researched."}</div>
   </div>`;
 }
 function openCard() {
   return `<div class="k">LIGHTS ON · OPEN NOW NEAR [NAME]'S · CLOSING SOONEST FIRST</div>
-    <div class="olist">${OPEN_NOW.slice(0, 16).map(p => { const s = status(p); return `<button class="orow" data-open="${p.key}"><span class="light l-open"></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><b>${p.name}</b>${p.star ? " ★" : ""} <span style="color: #6B6559">${p.what}</span></span><span style="font: 600 12px var(--f-mono)">${fmt(s.close, 1)}</span><span style="font: 600 12px var(--f-mono); color: #6B6559; text-align: right">${p.walk} MIN</span>${hbar(p, TODAY, true)}</button>`; }).join("")}</div>
+    <div class="olist">${OPEN_NOW.slice(0, 16).map(p => { const s = status(p); return `<button class="orow" data-open="${esc(p.key)}"><span class="light l-open"></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><b>${esc(p.name)}</b>${p.star ? " ★" : ""} <span style="color: #6B6559">${esc(p.what)}</span></span><span style="font: 600 12px var(--f-mono)">${fmt(s.close, 1)}</span><span style="font: 600 12px var(--f-mono); color: #6B6559; text-align: right">${esc(p.walk)} MIN</span>${hbar(p, TODAY, true)}</button>`; }).join("")}</div>
     <div class="foot" style="margin-top: 10px">Hours from Parallel Places. The red tick is now.</div>`;
 }
-function allCard() { return `<div class="k">EVERYTHING ON THE BOARD</div><div class="alist">${ALL.map(b => `<div class="k" style="margin: 10px 0 2px">${b.title}</div>` + b.rows.map(r => `<button class="arow" data-open="${r.open}"><span class="${lightClass(r.tone)}"></span><span>${r.when}</span><span>${r.name}</span><span style="text-align: right">${r.status}</span></button>`).join("")).join("")}</div>`; }
+function allCard() { return `<div class="k">EVERYTHING ON THE BOARD</div><div class="alist">${ALL.map(b => `<div class="k" style="margin: 10px 0 2px">${esc(b.title)}</div>` + b.rows.map(r => `<button class="arow" data-open="${esc(r.open)}"><span class="${lightClass(r.tone)}"></span><span>${esc(r.when)}</span><span>${esc(r.name)}</span><span style="text-align: right">${esc(r.status)}</span></button>`).join("")).join("")}</div>`; }
 function customCard(c) {
-  return `<div class="pcard" style="grid-template-columns: 300px minmax(0, 1fr)">
+  return `<div class="pcard">
     <div>${photoBlock(c.photo, c.title[0])}</div>
     <div style="display: flex; flex-direction: column; gap: 10px">
-      <div><span class="chip">${(DATA.board.custom.label || "YOUR PICKS").toUpperCase()}</span></div>
-      <div class="big">${c.title}</div>
-      <div style="font-size: 16px; color: #3C3A35">${[c.where && c.where + (c.walk ? `, ${c.walk} min walk` : ""), c.when].filter(Boolean).join(" · ")}</div>
-      <div class="why">${c.detail}</div>
-      <div class="foot">Asked for: "${DATA.board.custom.ask}". Found with the Parallel Responses API · ${c.source}</div>
+      <div><span class="chip">${esc((DATA.board.custom.label || "YOUR PICKS").toUpperCase())}</span></div>
+      <div class="big">${esc(c.title)}</div>
+      <div style="font-size: 16px; color: #3C3A35">${esc([c.where && c.where + (c.walk ? `, ${c.walk} min walk` : ""), c.when].filter(Boolean).join(" · "))}</div>
+      <div class="why">${esc(c.detail)}</div>
+      <div class="foot">Asked for: "${esc(DATA.board.custom.ask)}". Found with the Parallel Responses API · ${esc(c.source)}</div>
     </div>
   </div>`;
 }
 function transitCard(kind) {
   const t = DATA.transit[kind], ph = DATA.photos[t.photo];
   return `<div class="pcard" style="grid-template-columns: 420px minmax(0, 1fr)">
-    <div><div class="photo" style="width: 420px; height: 280px; background-image:url(${ph.src})"></div><div class="credit">Photo found with Parallel Images · ${ph.credit}</div></div>
+    <div><div class="photo" style="width: 420px; height: 280px; background-image:url(${photoSrc(ph.src)})"></div><div class="credit">Photo found with Parallel Images · ${esc(ph.credit)}</div></div>
     <div style="display: flex; flex-direction: column; gap: 12px">
-      <div><span class="chip">${t.line.toUpperCase()}</span></div>
-      <div class="big">${t.name}</div>
-      <div class="why">${t.text}</div>
-      <div style="background: #E3DDCF; border-radius: 8px; padding: 14px; display: flex; align-items: center; gap: 14px"><img alt="" src="${DATA.art[kind]}" style="width: 200px"><span class="foot">The drawing on the screen was made once from this photo, in the same style as the skyline.</span></div>
+      <div><span class="chip">${esc(t.line.toUpperCase())}</span></div>
+      <div class="big">${esc(t.name)}</div>
+      <div class="why">${esc(t.text)}</div>
+      <div style="background: #E3DDCF; border-radius: 8px; padding: 14px; display: flex; align-items: center; gap: 14px"><img alt="" src="${esc(DATA.art[kind])}" style="width: 200px"><span class="foot">The drawing on the screen was made once from this photo, in the same style as the skyline.</span></div>
     </div>
   </div>`;
 }
@@ -268,14 +265,14 @@ function landmarkCard(l) {
   const m = l.more || {};
   const tiles = [l.height_ft && [`${Number(l.height_ft).toLocaleString()} ft`, "tall"], m.floors && [m.floors, "floors"], l.year && [l.year, "finished"], m.architect && [m.architect, "architect"]].filter(Boolean);
   return `<div class="lmcard">
-    <div style="display: flex; flex-direction: column; gap: 10px">${photoBlock(l.photo, l.name[0])}${m.visit ? `<div class="lmvisit"><div class="k">GO UP OR IN</div><div>${m.visit}</div></div>` : ""}</div>
+    <div style="display: flex; flex-direction: column; gap: 10px">${photoBlock(l.photo, l.name[0])}${m.visit ? `<div class="lmvisit"><div class="k">GO UP OR IN</div><div>${esc(m.visit)}</div></div>` : ""}</div>
     <div class="lmbody">
-      <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip">IN THE SKYLINE</span>${m.style ? `<span class="chip">${m.style.toUpperCase()}</span>` : ""}</div>
-      <div><div class="big">${l.name}</div>${m.also_known_as ? `<div class="foot">Also called ${m.also_known_as}</div>` : ""}</div>
-      <div class="lmtiles">${tiles.map(([b, s]) => `<div><b style="font-size:${String(b).length > 11 ? 15 : 24}px">${b}</b><span class="foot">${s}</span></div>`).join("")}</div>
-      <div class="why">${m.story || l.fact}</div>
-      ${m.facts && m.facts.length ? `<ul class="lmlist">${m.facts.slice(0, 3).map(f => `<li>${f}</li>`).join("")}</ul>` : ""}
-      <div class="foot">Spot it: ${l.look}.${m.nickname_or_quirk ? " " + m.nickname_or_quirk : ""} Researched with Parallel Task; placed in the drawing by Gemini.</div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip">IN THE SKYLINE</span>${m.style ? `<span class="chip">${esc(m.style.toUpperCase())}</span>` : ""}</div>
+      <div><div class="big">${esc(l.name)}</div>${m.also_known_as ? `<div class="foot">Also called ${esc(m.also_known_as)}</div>` : ""}</div>
+      <div class="lmtiles">${tiles.map(([b, s]) => `<div><b style="font-size:${String(b).length > 11 ? 15 : 24}px">${esc(b)}</b><span class="foot">${s}</span></div>`).join("")}</div>
+      <div class="why">${esc(m.story || l.fact)}</div>
+      ${m.facts && m.facts.length ? `<ul class="lmlist">${m.facts.slice(0, 3).map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+      <div class="foot">Spot it: ${esc(l.look)}.${esc(m.nickname_or_quirk ? " " + m.nickname_or_quirk : "")} Researched with Parallel Task; placed in the drawing by Gemini.</div>
     </div>
   </div>`;
 }
@@ -333,8 +330,8 @@ function windowsFrom(img) {
 }
 function paintWindows(cv) { const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height); WIN.forEach(([x, y, a]) => { g.fillStyle = `rgba(255,216,150,${a})`; g.fillRect(x - 1, y - 1.5, 3, 4); }); }
 const roadHTML = top => `<div class="sk-road" style="top:${top}px"><i class="r-glow"></i><i class="r-posts"></i><i class="r-heads"></i><i class="r-verge"></i><i class="r-bed"></i><i class="r-rail1"></i><i class="r-rail2"></i><i class="r-curb"></i><i class="r-road"></i><i class="r-dash"></i><i class="r-sheen"></i><i class="r-curb2"></i></div>`;
-const vehicleHTML = (kind, top, h, left, delay) => !ART[kind] ? "" : `<button class="vehicle ${kind}${left ? " left" : ""}" data-open="${kind}" aria-label="${DATA.transit[kind].name}" style="top:${top}px;width:${Math.round(h * DATA.transit[kind].aspect)}px;animation-delay:${delay}s"><img alt="" src="${ART[kind]}"></button>`;
-const planeHTML = top => `<button class="plane" data-open="flight" style="left: 260px; top: ${top}px"><span class="banner">${fareBanner()}</span><span class="rope"></span><span class="jet">&#9992;&#xFE0E;</span></button>`;
+const vehicleHTML = (kind, top, h, left, delay) => !ART[kind] ? "" : `<button class="vehicle ${kind}${left ? " left" : ""}" data-open="${kind}" aria-label="${esc(DATA.transit[kind].name)}" style="top:${top}px;width:${Math.round(h * DATA.transit[kind].aspect)}px;animation-delay:${delay}s"><img alt="" src="${esc(ART[kind])}"></button>`;
+const planeHTML = top => `<button class="plane" data-open="flight" style="left: 260px; top: ${top}px"><span class="banner">${esc(fareBanner())}</span><span class="rope"></span><span class="jet">&#9992;&#xFE0E;</span></button>`;
 const boatHTML = top => `<button class="boat" data-open="news" style="left: 0; top: ${top}px" aria-label="Local news"><svg width="92" height="54" viewBox="0 0 92 54"><path d="M46 4 L46 34" stroke="#F1EDE2" stroke-width="2"/><path d="M47 5 L80 12 L47 19 Z" fill="#A9C1F5"/><text x="51" y="15" font-family="Martian Mono, monospace" font-size="7" font-weight="600" fill="#0B0D14">NEWS</text><path d="M10 34 L82 34 L72 46 L20 46 Z" fill="#F1EDE2"/><rect x="30" y="28" width="22" height="7" fill="#D9D3C5"/></svg></button>`;
 const SKYSTATE = new Map();
 // Depth, back to front: sky, far weather, sun/moon/clouds, the plane, the city (tinted, then lit windows), water and boat, street, vehicles, near weather.
@@ -342,8 +339,8 @@ function mountSky(host) {
   const L = hostLayout(host.id), dpr = Math.min(2, window.devicePixelRatio || 1);
   const cw = CM.w * L.s, ch = CM.h * L.s;
   const cx = L.cx != null ? L.cx - CM.peakX * L.s : (L.w - cw) / 2, cy = L.ground - CM.ground * L.s;
-  const lms = (DATA.landmarks || []).map(l => { const [x0, y0, x1, y1] = l.box; return `<button class="lm" data-open="${l.key}" aria-label="${l.name}" style="left:${(x0 / CM.w * 100).toFixed(2)}%;top:${(y0 / CM.h * 100).toFixed(2)}%;width:${((x1 - x0) / CM.w * 100).toFixed(2)}%;height:${((y1 - y0) / CM.h * 100).toFixed(2)}%"><span class="lm-hint">${l.name.toUpperCase()}</span></button>`; }).join("");
-  const water = L.water ? `<div class="sk-water" style="top:${L.water[0]}px;height:${L.water[1] - L.water[0]}px"><img class="refl" alt="" src="${ART.city}" style="left:${cx}px;top:${-(ch - CM.ground * L.s) - 2}px;width:${cw}px;height:${ch}px"></div>` : "";
+  const lms = (DATA.landmarks || []).map(l => { const [x0, y0, x1, y1] = l.box; return `<button class="lm" data-open="${esc(l.key)}" aria-label="${esc(l.name)}" style="left:${(x0 / CM.w * 100).toFixed(2)}%;top:${(y0 / CM.h * 100).toFixed(2)}%;width:${((x1 - x0) / CM.w * 100).toFixed(2)}%;height:${((y1 - y0) / CM.h * 100).toFixed(2)}%"><span class="lm-hint">${esc(l.name.toUpperCase())}</span></button>`; }).join("");
+  const water = L.water ? `<div class="sk-water" style="top:${L.water[0]}px;height:${L.water[1] - L.water[0]}px"><img class="refl" alt="" src="${esc(ART.city)}" style="left:${cx}px;top:${-(ch - CM.ground * L.s) - 2}px;width:${cw}px;height:${ch}px"></div>` : "";
   let veh = "";
   if (L.road != null && ART.city) {
     if (DATA.transit.train) veh += vehicleHTML("train", L.road + 16 - L.train, L.train, false, -6);
@@ -351,7 +348,7 @@ function mountSky(host) {
   }
   host.innerHTML = `<div class="sk sk-fill"></div><canvas class="sk sk-back"></canvas>
     ${L.plane ? planeHTML(L.plane) : ""}
-    <div class="sk-city" style="left:${cx}px;top:${cy}px;width:${cw}px;height:${ch}px;${ART.city ? "" : "display:none"}"><img alt="" src="${ART.city || ""}"><div class="tint"></div><canvas width="${CM.w}" height="${CM.h}"></canvas>${lms}</div>
+    <div class="sk-city" style="left:${cx}px;top:${cy}px;width:${cw}px;height:${ch}px;${ART.city ? "" : "display:none"}"><img alt="" src="${esc(ART.city || "")}"><div class="tint"></div><canvas width="${esc(CM.w)}" height="${esc(CM.h)}"></canvas>${lms}</div>
     ${water}${L.boat ? boatHTML(L.water[0] + 6) : ""}${L.road != null ? roadHTML(L.road) : ""}${veh}<canvas class="sk sk-front"></canvas>`;
   if (ART.city) host.querySelector(".sk-city .tint").style.setProperty("--m", `url(${ART.city})`);
   host.querySelectorAll("canvas.sk").forEach(cv => { cv.width = L.w * dpr; cv.height = L.h * dpr; cv.style.width = L.w + "px"; cv.style.height = L.h + "px"; });
@@ -546,7 +543,6 @@ const PREF_LABEL = { new_restaurants: "New openings", coffee: "Coffee nearby", m
 const SUGGEST = { more: ["jazz", "markets", "art shows", "theatre", "football", "bookshops"], less: ["sports", "politics", "nightlife", "fine dining", "kids' events"] };
 const KEYS = ["QWERTYUIOP", "ASDFGHJKL&", "ZXCVBNM'-"];
 const MAXW = 6, MAXC = 24;  // words per list, letters per word (the flap row)
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const has = (list, w) => list.some(x => x.toLowerCase() === w.toLowerCase());
 let prefsOpen = false, draft = null, typing = null, typed = "", idle = null;
 const prefsBtn = $("[data-prefs]");
@@ -624,7 +620,7 @@ function open(key) {
   else if (key === "opennow") html = openCard(); else if (key === "all") html = allCard(); else if (key === "train" || key === "bus") html = transitCard(key); else if (C[key]) html = customCard(C[key]);
   if (!html) return;
   panel.className = "panel" + (full ? " full" : "");
-  panel.innerHTML = `<button class="x" aria-label="Close">×</button>` + html.split("[Name]'s").join(WHOSE).split("[NAME]'S").join(WHOSE.toUpperCase()).split("[Name]").join(NAME || "them").split("[NAME]").join((NAME || "them").toUpperCase());
+  panel.innerHTML = `<button class="x" aria-label="Close">×</button>` + html.split("[Name]'s").join(esc(WHOSE)).split("[NAME]'S").join(esc(WHOSE.toUpperCase())).split("[Name]").join(esc(NAME || "them")).split("[NAME]").join(esc((NAME || "them").toUpperCase()));
   sheet.hidden = false; const so = panel.querySelector("#sky-out"); if (so) { mountSky(so); applySky(); }
   requestAnimationFrame(() => sheet.classList.add("on")); sheetOpen = true;
 }
@@ -654,7 +650,7 @@ root.querySelectorAll("[data-city]").forEach(el => el.textContent = DATA.city);
 root.querySelectorAll("[data-when]").forEach(el => el.textContent = n.there ? `${n.thereDay} ${n.there}` : "");
 root.querySelectorAll("[data-here]").forEach(el => el.textContent = n.hereCity && n.here ? `Your time: ${n.hereDay} ${n.here}` : "");
 const TF = W.temp == null ? null : W.unit === "C" ? Math.round(W.temp * 9 / 5 + 32) : W.temp, TC = W.temp == null ? null : W.unit === "C" ? W.temp : Math.round((W.temp - 32) * 5 / 9);
-root.querySelectorAll("[data-temp]").forEach(el => el.innerHTML = TF == null ? "" : `${TF}°F <small>${TC}°C</small>`);
+root.querySelectorAll("[data-temp]").forEach(el => el.innerHTML = TF == null ? "" : `${esc(TF)}°F <small>${esc(TC)}°C</small>`);
 if (opts.sky) { skyT = opts.sky[0] || "live"; skyW = opts.sky[1] || "live"; }
 if (opts.blocks) { SELECTED = opts.blocks.filter(b => BLOCKS[b]); makePages(); }
 root.querySelectorAll(".screen .skyhost").forEach(mountSky);

@@ -16,7 +16,7 @@ Everything on the board comes from [Parallel](https://parallel.ai) APIs:
 - **Places API** measures every place on the list from home, so far ones drop off, and supplies hours, walk times and
   the coffee nearby.
 - **Flights API** finds the cheapest flight to visit on the next two weekends.
-- **Images API** finds a freely licensed photo of the skyline view, real photos of the city's train, bus and buildings,
+- **Images API** finds a reference photo of the skyline view, real photos of the city's train, bus and buildings,
   and a photo for each card.
 - **Task API** sets up a new city from a neighborhood and a city name, and researches the buildings you can tap.
 
@@ -100,6 +100,7 @@ To put it on a Pi, see [Put it on a Pi](#put-it-on-a-pi).
 One Task run writes `configs/sydney.json`: the skyline view people there know, image searches for it, whether there's
 water in front, the train and bus that serve the neighborhood, and the airports visitors fly into. Read it and edit it
 before the paid art step. Then set where the display will sit (`giver`) and where its owner would fly from (`visit`).
+Fares appear once you set both `visit.from` and `visit.to` and a flight has a listed price.
 
 ```jsonc
 {
@@ -187,15 +188,17 @@ A new version of the page goes on the same way: build, copy, run the setup again
 | The red light comes on, or a power warning | Use the official 27 W supply |
 | You want the desktop back | `sed -i '/city-window/d' ~/.config/labwc/autostart`, then restart |
 
-**Before you give it away**, add their Wi-Fi; the Pi keeps yours too. There's no on-screen setup for a new network
-yet.
+**Before you give it away**, remove your saved Wi-Fi connection from the Pi so your password stays private. Do this
+locally with a keyboard or over Ethernet, since it will end a Wi-Fi SSH session. Use `nmcli connection show` to find
+your connection name. The recipient can join their own network from the desktop with a keyboard.
 
 ```bash
-sudo nmcli connection add type wifi con-name theirs ssid "<their network>" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<password>"
+sudo nmcli connection delete "<your setup connection name>"
+sudo nmcli --ask device wifi connect "<their network>"
 ```
 
-Turn on [Raspberry Pi Connect](https://www.raspberrypi.com/software/connect/) as well, to see its screen and open a
-terminal on it from your browser once it's at their place.
+If they want remote support, set up [Raspberry Pi Connect](https://www.raspberrypi.com/software/connect/) together.
+It lets you see the screen and open a terminal. Remove your SSH key and disable SSH if they don't need remote access.
 
 ## Keep it fresh
 
@@ -203,7 +206,7 @@ Without hosting, a display keeps the board it shipped with. Its clocks, sky and 
 real time. With hosting, an hourly job on Vercel refreshes the weather every three hours and the whole board each
 morning where the city is.
 
-1. Create a Vercel project with this folder as its root directory, connect a Blob store to it, and add
+1. Create a Vercel project with this folder as its root directory, connect a **public** Blob store to it, and add
    `PARALLEL_API_KEY` and `CRON_SECRET` as environment variables. The cron in `vercel.json` calls `api/refresh.py`
    every hour. An hourly cron and an 800-second function need a Vercel Pro plan.
 2. `vercel env pull .env.local` to get `BLOB_READ_WRITE_TOKEN` locally.
@@ -214,8 +217,9 @@ morning where the city is.
 .venv/bin/python -m citypack.device configs/sydney.json --hosted
 ```
 
-Each board lives in Blob under an unguessable `g/<name>-<random>/` folder: public, so the display can read it, but
-only to someone who has the link. The display fetches `board.json` every 15 minutes and keeps the last one, so it
+Each board lives under `g/<name>-<random>/`. Anyone with the link can read the board and the other files in that
+folder, including names, the neighborhood, preferences and cached research. Keep links private and use a neighborhood
+instead of a street address. The display fetches `board.json` every 15 minutes and keeps the last one, so it
 rides out Wi-Fi drops. The Parallel key never goes on the device. `--hosted`
 also gives the display a token that can write only its own `prefs.json` (JSON, 8 KB at most): the settings gear on the
 board lets the person who has it tick what shows and type "more of" and "less of" on a split-flap keyboard, and the
@@ -225,7 +229,7 @@ next run researches their board with those. Without hosting, the gear still chan
 
 ## How it works
 
-**One drawing per city.** The skyline is drawn once, from a freely licensed photo, as a flat travel poster. A second
+**One drawing per city.** The skyline is drawn once from a reference photo as a flat travel poster. A second
 drawing with a green sky and magenta ground lets code cut out just the city, so the real sky, weather, street, water
 and lit windows can be drawn around it in code. Everything that changes is data.
 
@@ -253,8 +257,9 @@ price and about three times the wait.
 
 ## Credits
 
-The skyline drawings start from freely licensed photos found with Parallel Images, and the screen credits each photo's
-source. The screenshot's drawing starts from
+The skyline search prefers sources that often offer free licenses. It cannot verify permission for any specific
+photo. Check the license and attribution requirements before using or sharing the images or drawings. You can find
+the source links in `packs/<city>/art.json`, `landmarks.json` and `photos/*.json`. The screenshot's drawing starts from
 [a CC0 photo by Wyncliffe](https://commons.wikimedia.org/wiki/File:Sydney_%E2%80%94_Opera_House_and_Harbour_Bridge.jpg).
 Fonts: Bricolage Grotesque, Inter and Martian Mono (SIL Open Font License), fetched from Google Fonts when you build a
 bundle. The case design is Iain White's, linked above and not redistributed here.

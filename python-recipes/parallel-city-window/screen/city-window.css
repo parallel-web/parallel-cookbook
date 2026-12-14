@@ -93,7 +93,7 @@
 .screen .big { font: 800 40px/1.02 var(--f-display); letter-spacing: -0.02em; margin: 4px 0 }
 .screen .chip { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--f-mono); letter-spacing: 0.06em; padding: 4px 9px; border-radius: 3px; background: #E3DDCF }
 .screen .chip.open { background: #1E5B2D; color: #E5F7E8 } .screen .chip.closed { background: #CFC9BC; color: #3C3A35 } .screen .chip.new { background: #17181B; color: #FFFFFF } .screen .chip.tonight { background: #F4B860; color: #2B1C05 } .screen .chip.star { background: #17181B; color: #F4B860 }
-.screen .pcard { display: grid; grid-template-columns: 300px minmax(0, 1fr) 150px; gap: 24px; height: 100% }
+.screen .pcard { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; height: 100% }
 .screen .photo { width: 300px; height: 300px; border-radius: 8px; background-size: cover; background-position: center; background-color: #D9D3C5 }
 .screen .nophoto { display: flex; align-items: center; justify-content: center; font: 800 64px var(--f-display); color: #B5AE9E }
 .screen .credit { font-size: 11px; color: #6B6559; margin-top: 6px }
@@ -106,8 +106,6 @@
 .screen .week .hbar { height: 9px }
 .screen .why { font-size: 14px; line-height: 1.5; color: #2B2B28 }
 .screen .foot { font-size: 11px; line-height: 1.5; color: #6B6559 }
-.screen .qr { width: 120px; height: 120px; image-rendering: pixelated; background: #FFFFFF; padding: 8px; border-radius: 6px }
-.screen .qrcap { font-size: 11px; color: #6B6559; text-align: center; line-height: 1.4 }
 .screen .fare-bars { display: flex; align-items: flex-end; gap: 14px; height: 170px; padding-top: 10px }
 .screen .fb { display: flex; flex-direction: column; align-items: center; gap: 5px; font: 600 12px var(--f-mono); color: #6B6559 }
 .screen .fb div { width: 54px; background: #CFC9BC; border-radius: 3px 3px 0 0 }

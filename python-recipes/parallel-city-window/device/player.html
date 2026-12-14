@@ -28,13 +28,15 @@ const REFRESH_MIN = 15;                 // how often to look for a fresher board
 const fitEl = document.getElementById("fit");
 const withBoard = b => ({ ...BAKED, ...b, photos: { ...BAKED.photos, ...(b.photos || {}) }, art: BAKED.art, transit: BAKED.transit, landmarks: BAKED.landmarks, giverTz: BAKED.giverTz || b.giverTz });
 const newer = b => b && b.captured && Date.parse(b.captured) > Date.parse(pack.captured || 0);
+// Every installation uses the same file path on the Pi. Keep each gift's board and pending writes separate.
+const storageKey = "city-window:" + (PACK_URL || BAKED.slug);
 let pack = BAKED, api = null, prefs = null;
-try { const kept = JSON.parse(localStorage.getItem("city-window-board") || "null"); if (PACK_URL && newer(kept)) pack = withBoard(kept); } catch (e) { /* no storage: start from the baked pack */ }
-try { prefs = JSON.parse(localStorage.getItem("city-window-prefs") || "null"); } catch (e) { /* no storage */ }
+try { const kept = JSON.parse(localStorage.getItem(storageKey + ":board")); if (PACK_URL && newer(kept)) pack = withBoard(kept); } catch (e) { /* no storage: start from the baked pack */ }
+try { prefs = JSON.parse(localStorage.getItem(storageKey + ":prefs")); } catch (e) { /* no storage */ }
 
 // Preferences: kept here so the board follows them at once, and saved to prefs.json for the next update (the hosted job
 // reads them and researches the board again). A save that fails offline is sent again at the next refresh.
-function keepPrefs(p) { prefs = p; try { localStorage.setItem("city-window-prefs", JSON.stringify(p)); } catch (e) {} }
+function keepPrefs(p) { prefs = p; try { localStorage.setItem(storageKey + ":prefs", JSON.stringify(p)); } catch (e) {} }
 async function sendPrefs() {
   if (!PREFS || !prefs || !prefs.unsent) return;
   try {
@@ -77,7 +79,7 @@ async function refresh() {
   if (!PACK_URL) return;
   try {
     const r = await fetch(PACK_URL, { cache: "no-store" });
-    if (r.ok) { const b = await r.json(); if (b.captured !== pack.captured) { pack = withBoard(b); if (!api.busy()) boot(); try { localStorage.setItem("city-window-board", JSON.stringify(b)); } catch (e) {} } }
+    if (r.ok) { const b = await r.json(); if (newer(b)) { pack = withBoard(b); if (!api.busy()) boot(); try { localStorage.setItem(storageKey + ":board", JSON.stringify(b)); } catch (e) {} } }
   } catch (e) { /* offline: keep showing what we have */ }
   await sendPrefs(); await fetchPrefs();
 }

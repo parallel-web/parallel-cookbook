@@ -111,14 +111,16 @@ def due_full(state, now):
 def full(cfg, base, state, now, d=None):
     """Research the whole board (data step) and upload it. `d` is a local pack folder to reuse (its research cache and
     photos); without one, a temporary folder is seeded from the hosted state so nothing hosted is fetched twice."""
-    known = dict(state.get("photos") or {})
     if d is None:
-        d = pathlib.Path(tempfile.mkdtemp()) / cfg["slug"]
-        (d / "photos").mkdir(parents=True)
-        (d / "research_cache.json").write_text(json.dumps(state.get("research") or {}))
-        for k, v in known.items():  # already hosted: an empty placeholder makes the data step skip Images for it
-            (d / "photos" / f"{k}.jpg").write_bytes(b"")
-            (d / "photos" / f"{k}.json").write_text(json.dumps({"credit": v.get("credit", "")}))
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            (d / "photos").mkdir()
+            (d / "research_cache.json").write_text(json.dumps(state.get("research") or {}))
+            for k, v in (state.get("photos") or {}).items():  # already hosted: skip Images for it
+                (d / "photos" / f"{k}.jpg").touch()
+                (d / "photos" / f"{k}.json").write_text(json.dumps({"credit": v.get("credit", "")}))
+            return full(cfg, base, state, now, d)
+    known = state.get("photos") or {}
     data = D.run(cfg, d, force=True, city_store=BlobStore())
     photos = {}
     for k, v in data["photos"].items():
@@ -128,14 +130,14 @@ def full(cfg, base, state, now, d=None):
         url = put_blob(f"{base}/p/{k}.jpg", _jpeg(d / v["file"]), access="public", content_type="image/jpeg", allow_overwrite=True).url
         photos[k] = {"url": url, "credit": v.get("credit", "")}
     stale = [v["url"] for k, v in known.items() if k not in photos]
-    if stale:
-        delete_blob(stale)
     board = {**data, "photos": {k: {"src": v["url"], "credit": v["credit"]} for k, v in photos.items()}}
     rc = d / "research_cache.json"
     new_state = {"full_at": now.isoformat(), "weather_at": now.isoformat(), "tz": data["tz"], "where": cfg["home"]["query"],
                  "research": json.loads(rc.read_text()) if rc.exists() else {}, "photos": photos, "prefs_at": (cfg.get("board") or {}).get("prefs_at")}
     url = _put_json(f"{base}/board.json", board)
     _put_json(f"{base}/state.json", new_state, max_age=60)
+    if stale:
+        delete_blob(stale)
     return url, board
 
 
@@ -181,10 +183,13 @@ def refresh_all(budget=180, force_full=False):
 def find(code):
     """A hosted gift's folder and files, by its code."""
     blobs = _blobs(f"g/{code}-")
-    bases = {p.rsplit("/", 1)[0] for p in blobs if p.endswith("/gift.json")}
+    # A prefix query for "sam" also lists "sam-london". Only reuse the exact gift.
+    bases = [p.removesuffix("/gift.json") for p in blobs if p.endswith("/gift.json") and _code(p) == code]
     if not bases:
         return None, {}
-    base = sorted(bases)[0]
+    if len(bases) > 1:
+        raise ValueError(f"Multiple hosted folders for {code}. Check the Blob store before updating this gift.")
+    base = bases[0]
     return base, {p.rsplit("/", 1)[1]: u for p, u in blobs.items() if p.startswith(base + "/") and "/p/" not in p}
 
 
