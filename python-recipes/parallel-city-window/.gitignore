@@ -1,0 +1,11 @@
+# What the pipeline makes: each city's art, photos and research, and the display bundles
+packs/
+device/dist/
+# Your own gift files hold names and neighborhoods
+gifts/*
+!gifts/example.json
+.env*
+!.env.example
+.venv/
+.vercel
+__pycache__/

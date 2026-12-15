@@ -1,0 +1,6 @@
+# What the hosted refresh job needs (Vercel installs this file). For the whole pipeline: pip install -r requirements-build.txt
+requests>=2.31
+urllib3>=2.2
+Pillow>=10
+tzdata
+vercel-blob==0.6.2

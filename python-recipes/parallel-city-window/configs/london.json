@@ -1,0 +1,64 @@
+{
+  "slug": "london",
+  "city": "London",
+  "country": "GB",
+  "home": {
+    "query": "Shoreditch, London",
+    "label": "Shoreditch"
+  },
+  "skyline": {
+    "view": "the City of London skyline (the Gherkin, the Walkie-Talkie, the Cheesegrater) and the Shard, seen across the Thames from Waterloo Bridge",
+    "queries": [
+      "City of London skyline from Waterloo Bridge",
+      "London skyline Thames Shard Gherkin",
+      "City of London skyline across the Thames"
+    ],
+    "pick": null
+  },
+  "water": true,
+  "transit": [
+    {
+      "kind": "train",
+      "text": "The Windrush line uses Class 378 trains with pale sides, a dark window band and orange doors and trim. They stop at Shoreditch High Street station, in the neighborhood.",
+      "line": "TfL London Overground rail",
+      "photo_query": "London Overground Class 378 Windrush line train side view",
+      "describe": "pale body, dark window band, orange doors and lower stripe",
+      "name": "Windrush line"
+    },
+    {
+      "kind": "bus",
+      "text": "London's red double-decker buses serve Shoreditch. Route 35 stops at Shoreditch High Street Station.",
+      "line": "TfL bus",
+      "photo_query": "London red double-decker bus side view",
+      "describe": "red double-decker body",
+      "name": "London bus"
+    }
+  ],
+  "visit": {
+    "from": [
+      "SFO"
+    ],
+    "to": [
+      "LHR",
+      "LGW",
+      "STN"
+    ],
+    "label_from": "San Francisco"
+  },
+  "processor": "core",
+  "made_by": "citypack.setup (one Task run); check before running the art step",
+  "giver": {
+    "city": "San Francisco",
+    "tz": "America/Los_Angeles"
+  },
+  "board": {
+    "blocks": [
+      "coffee",
+      "new_restaurants",
+      "music",
+      "comedy",
+      "whats_on",
+      "local_news"
+    ]
+  }
+}

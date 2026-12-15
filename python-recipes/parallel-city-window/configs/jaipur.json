@@ -1,0 +1,62 @@
+{
+  "slug": "jaipur",
+  "city": "Jaipur",
+  "country": "IN",
+  "home": {
+    "query": "C-Scheme, Jaipur",
+    "label": "C-Scheme"
+  },
+  "skyline": {
+    "view": "Jal Mahal, the palace standing in Man Sagar Lake, with the Aravalli hills and Nahargarh Fort on the ridge behind it, seen from the lakeside promenade on Amer Road",
+    "queries": [
+      "Jal Mahal Man Sagar Lake hills view",
+      "Jal Mahal Jaipur lake palace Aravalli hills",
+      "Jal Mahal from Amer Road promenade"
+    ],
+    "pick": null
+  },
+  "water": true,
+  "transit": [
+    {
+      "kind": "train",
+      "text": "Jaipur Metro trains are four-car sets with metallic-silver bodies and pale-orange side stripes. The Pink Line stops at Civil Lines, a central station serving the MI Road area near C-Scheme.",
+      "line": "Jaipur Metro (JMRC) subway",
+      "photo_query": "Jaipur Metro Pink Line train silver side view",
+      "describe": "metallic-silver body with a pale-orange side stripe",
+      "name": "Pink Line"
+    },
+    {
+      "kind": "bus",
+      "text": "JCTSL runs low-floor city buses in air-conditioned and non-air-conditioned versions. MI Road and Statue Circle are nearby boarding points around C-Scheme.",
+      "line": "Jaipur City Transport Services Limited (JCTSL) city bus",
+      "photo_query": "Jaipur JCTSL dark red low-floor city bus side view",
+      "describe": "low-floor dark-red body with route-colour coding",
+      "name": "Jaipur city bus"
+    }
+  ],
+  "visit": {
+    "from": [
+      "SFO"
+    ],
+    "to": [
+      "JAI"
+    ],
+    "label_from": "San Francisco"
+  },
+  "processor": "core",
+  "made_by": "citypack.setup (one Task run); check before running the art step",
+  "giver": {
+    "city": "San Francisco",
+    "tz": "America/Los_Angeles"
+  },
+  "board": {
+    "blocks": [
+      "coffee",
+      "new_restaurants",
+      "music",
+      "comedy",
+      "whats_on",
+      "local_news"
+    ]
+  }
+}

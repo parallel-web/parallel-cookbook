@@ -1,0 +1,10 @@
+# The hosting project only needs api/, citypack/, public/, requirements.txt and vercel.json.
+# Never uploaded: gift files (names and neighborhoods), packs, display bundles, local env.
+packs/
+gifts/
+device/
+configs/
+docs/
+screen/
+.env*
+.venv/
