@@ -671,7 +671,6 @@ def get_running_tasks():
                     task_run_id=task_run_id
                 )
                 
-                record_report_generation()
                 print(f"   ✅ Saved report {report_id} for task {task_run_id}")
                 
             except Exception as e:
@@ -1071,6 +1070,9 @@ def generate_report():
         # Generate research input
         research_input = generate_market_research_input(industry, geography, details)
         
+        # Count the run before starting it, so bursts of new runs hit the hourly cap.
+        record_report_generation()
+        
         # Create task with Parallel API (events enabled by default for ultra2x processor)
         task_run = client.task_run.create(
             input=research_input,
@@ -1366,7 +1368,6 @@ def monitor_task_with_sse(task_run_id):
                     task_run_id=task_run_id
                 )
                 
-                record_report_generation()
                 
                 # Clean up
                 session.pop(f'task_{task_run_id}', None)
@@ -1600,7 +1601,6 @@ def monitor_task_completion(task_run_id, task_metadata):
                     task_run_id=task_run_id
                 )
                 
-                record_report_generation()
                 
                 print(f"Background monitor saved report {report_id} for task {task_run_id}")
                 
@@ -1684,9 +1684,6 @@ def complete_task(task_run_id):
             task_run_id=task_run_id
         )
         
-        # Record report generation for rate limiting
-        record_report_generation()
-        
         # Clean up session and active tasks tracking
         session.pop(f'task_{task_run_id}', None)
         if task_run_id in active_tasks:
@@ -1744,8 +1741,7 @@ def download_report(slug):
 
 **Generated on:** {report['created_at']}  
 **Industry:** {report['industry']}  
-**Geography:** {report['geography'] or 'Global'}  
-**Details:** {report['details'] or 'None specified'}
+**Geography:** {report['geography'] or 'Global'}
 
 ---
 
@@ -1982,7 +1978,6 @@ def get_active_tasks_api():
                     task_run_id=task['task_run_id']
                 )
                 
-                record_report_generation()
                 print(f"API saved report {report_id} for completed task {task['task_run_id']}")
                 task['status'] = 'completed'
             except Exception as e:
