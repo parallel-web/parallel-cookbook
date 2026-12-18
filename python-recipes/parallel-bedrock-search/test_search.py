@@ -1,0 +1,82 @@
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from ask import ask
+from src.lambda_function import lambda_handler
+
+URL = "https://aws.amazon.com/"
+RESULT = {
+    "search_id": "example",
+    "results": [{"url": URL, "title": "AWS", "excerpt": "private to first request"}],
+}
+
+
+def message(text):
+    return {"type": "message", "content": [{"type": "output_text", "text": text}]}
+
+
+@patch.dict(os.environ, FUNCTION_ARN="example")
+@patch("builtins.input", return_value="example")
+@patch("ask.send")
+class SearchTests(unittest.TestCase):
+    def setUp(self):
+        with patch("src.lambda_function.search", return_value=json.dumps(RESULT)):
+            tool = lambda_handler(
+                {
+                    "method": "tools/call",
+                    "params": {
+                        "name": "parallel_search",
+                        "arguments": {"objective": "Find AWS", "query": "AWS"},
+                    },
+                },
+                None,
+            )["result"]
+        self.call = {
+            "type": "mcp_call",
+            "name": "parallel_search",
+            "status": "completed",
+            "output": json.dumps(tool),
+        }
+
+    def test_single_request(self, send, _):
+        send.return_value = [self.call, message(URL)]
+        ask("AWS", False)
+        send.assert_called_once()
+        self.assertEqual(send.call_args.args[0]["max_tool_calls"], 1)
+
+    def test_empty_answer(self, send, _):
+        send.side_effect = [[self.call], [message(URL)]]
+        ask("AWS", True)
+        second = send.call_args.args[0]
+        self.assertNotIn("tools", second)
+        self.assertNotIn("excerpt", second["input"])
+        self.assertIn(URL, second["input"])
+
+    def test_reject_invented_url(self, send, _):
+        send.return_value = [self.call, message(URL + "other")]
+        with self.assertRaisesRegex(RuntimeError, "No exact match"):
+            ask("AWS", True)
+        send.assert_called_once()
+
+    def test_reject_duplicate_calls(self, send, _):
+        send.return_value = [self.call, self.call, message(URL)]
+        with self.assertRaisesRegex(RuntimeError, "one completed"):
+            ask("AWS", True)
+
+
+class HandlerTests(unittest.TestCase):
+    def test_discovery(self):
+        reply = lambda_handler({"method": "tools/list", "id": 1}, None)
+        self.assertEqual(reply["result"]["tools"][0]["name"], "parallel_search")
+
+    def test_invalid_arguments(self):
+        reply = lambda_handler(
+            {
+                "method": "tools/call",
+                "params": {"name": "parallel_search", "arguments": {"query": "AWS"}},
+            },
+            None,
+        )
+        self.assertEqual(reply["error"]["code"], -32602)
