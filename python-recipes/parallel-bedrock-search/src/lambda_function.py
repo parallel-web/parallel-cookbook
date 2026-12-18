@@ -27,14 +27,15 @@ class NoRedirect(request.HTTPRedirectHandler):
 
 
 def search(query, objective):
+    max_results = int(os.environ["PARALLEL_MAX_RESULTS"])
     secret = boto3.client("secretsmanager").get_secret_value(
         SecretId=os.environ["SECRET_ARN"]
     )
     body = {
-        "mode": "fast",
+        "mode": os.environ["PARALLEL_SEARCH_MODE"],
         "objective": objective,
         "search_queries": [query],
-        "advanced_settings": {"max_results": 3},
+        "advanced_settings": {"max_results": max_results},
     }
     req = request.Request(
         "https://api.parallel.ai/v1/search",
@@ -53,7 +54,7 @@ def search(query, objective):
             "title": r.get("title"),
             "excerpt": " ".join(r.get("excerpts") or [])[:1200],
         }
-        for r in data["results"][:3]
+        for r in data["results"][:max_results]
     ]
     return json.dumps({"search_id": data["search_id"], "results": results})
 

@@ -1,10 +1,11 @@
 import json
 import os
 import unittest
+from io import BytesIO
 from unittest.mock import patch
 
 from ask import ask
-from src.lambda_function import lambda_handler
+from src.lambda_function import lambda_handler, search
 
 URL = "https://aws.amazon.com/"
 RESULT = {
@@ -96,6 +97,31 @@ class SearchTests(unittest.TestCase):
 
 
 class HandlerTests(unittest.TestCase):
+    @patch("src.lambda_function.boto3.client")
+    @patch("src.lambda_function.request.build_opener")
+    def test_search_settings(self, build_opener, client):
+        client.return_value.get_secret_value.return_value = {"SecretString": "example"}
+        opener = build_opener.return_value
+        source = {"url": URL, "excerpts": ["a" * 1300]}
+        for mode, limit in [("fast", 3), ("advanced", 10), ("basic", 1), ("turbo", 20)]:
+            with (
+                self.subTest(mode=mode, limit=limit),
+                patch.dict(
+                    os.environ,
+                    SECRET_ARN="example",
+                    PARALLEL_SEARCH_MODE=mode,
+                    PARALLEL_MAX_RESULTS=str(limit),
+                ),
+            ):
+                data = {"search_id": "example", "results": [source] * (limit + 1)}
+                opener.open.return_value = BytesIO(json.dumps(data).encode())
+                results = json.loads(search("AWS", "Find AWS"))["results"]
+                body = json.loads(opener.open.call_args.args[0].data)
+                self.assertEqual(body["mode"], mode)
+                self.assertEqual(body["advanced_settings"]["max_results"], limit)
+                self.assertEqual(len(results), limit)
+                self.assertEqual(len(results[0]["excerpt"]), 1200)
+
     def test_malformed_request(self):
         self.assertEqual(lambda_handler({}, None)["error"]["code"], -32600)
         reply = lambda_handler({"method": "tools/call", "params": ["bad"]}, None)

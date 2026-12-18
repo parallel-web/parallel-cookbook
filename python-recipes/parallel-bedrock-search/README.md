@@ -2,7 +2,7 @@
 
 Ask Amazon Bedrock to find the AWS guide to server-side tools, then check that the link it picked came from a real Parallel search.
 
-Bedrock calls the [Lambda function](src/lambda_function.py) as an MCP tool. Lambda reads your key from Secrets Manager and sends the query and objective to the [Parallel Search API](https://docs.parallel.ai/api-reference/search/web). It returns up to three titles, URLs and short excerpts. The client gets the tool output and the answer in the same response when the model finishes in one turn.
+Bedrock calls the [Lambda function](src/lambda_function.py) as an MCP tool. Lambda reads your key from Secrets Manager and sends the query and objective to the [Parallel Search API](https://docs.parallel.ai/api-reference/search/web). By default, it uses `fast` mode and returns up to three sources, each with a title, URL and short excerpt. The client gets the tool output and the answer in the same response when the model finishes in one turn.
 
 Use public topics only. Anyone who can invoke the function can spend your Parallel credits. You pay for Bedrock inference, AWS resources such as Lambda and Secrets Manager, and [Parallel searches](https://docs.parallel.ai/getting-started/pricing).
 
@@ -81,6 +81,23 @@ Run `python ask.py --fallback` and enter a compatible model ID. We tested [`open
 If the search returns results but the answer is empty, you'll see `Selecting a URL without tools`. The second request sends the topic, titles and URLs without tools, so it can't run another Parallel search. Both requests can incur charges. A URL outside the original results fails the check in either mode.
 
 Try another question with `python ask.py --fallback --topic "AWS What's New announcement for Amazon Bedrock AgentCore general availability"`. Check the headline and publication date.
+
+## Customize the search (optional)
+
+To give Bedrock more sources to choose from, redeploy the same stack with up to 10 results in `advanced` mode. Rerun the search and check the source count.
+
+```sh
+sam deploy --template-file template.yaml --resolve-s3 \
+  --stack-name parallel-search-demo --capabilities CAPABILITY_IAM \
+  --region us-east-2 --parameter-overrides SearchMode=advanced MaxResults=10
+```
+
+- [`SearchMode`](https://docs.parallel.ai/search/modes) accepts `turbo`, `fast` (default), `basic` or `advanced`. Changing modes can affect latency and price.
+- [`MaxResults`](https://docs.parallel.ai/search/advanced-search-settings) accepts whole numbers from 1 to 20 (default 3). Parallel may return fewer sources. Lambda sends up to 1,200 characters of excerpt text per source, so more results can increase Bedrock token usage.
+
+Check the page Bedrock picks. In one run with 10 results, it chose the Lambda guide for Agents. We got the server-side tools guide by adding `--topic "Server-side tool use in the Amazon Bedrock User Guide, specifically the page titled Server-side tool use"` to the command.
+
+These settings apply to every call to the function. To restore the defaults, redeploy with `--parameter-overrides SearchMode=fast MaxResults=3`.
 
 ## Troubleshooting
 

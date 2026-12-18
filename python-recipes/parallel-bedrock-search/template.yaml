@@ -1,5 +1,15 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
+Parameters:
+  SearchMode:
+    Type: String
+    Default: fast
+    AllowedValues: [turbo, fast, basic, advanced]
+  MaxResults:
+    Type: String
+    Default: '3'
+    AllowedPattern: '([1-9]|1[0-9]|20)'
+    ConstraintDescription: Enter a whole number from 1 to 20.
 Resources:
   Key:
     Type: AWS::SecretsManager::Secret
@@ -23,6 +33,8 @@ Resources:
       Environment:
         Variables:
           SECRET_ARN: !Ref Key
+          PARALLEL_SEARCH_MODE: !Ref SearchMode
+          PARALLEL_MAX_RESULTS: !Ref MaxResults
       Policies:
         - Statement:
             - Effect: Allow
