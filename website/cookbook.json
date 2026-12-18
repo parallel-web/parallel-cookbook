@@ -3,6 +3,18 @@
 
   "cookbooks": [
     {
+      "slug": "parallel-bedrock-search",
+      "popular": false,
+      "featured": false,
+      "title": "Amazon Bedrock web search",
+      "description": "Let Bedrock search the web through Lambda and check the answer against the results.",
+      "repoUrl": "https://github.com/parallel-web/parallel-cookbook/tree/main/python-recipes/parallel-bedrock-search",
+      "websiteUrl": null,
+      "creators": ["georgeatparallel"],
+      "imageUrl": null,
+      "tags": ["search", "mcp", "python"]
+    },
+    {
       "slug": "parallel-responses-quickstart",
       "popular": false,
       "featured": false,
