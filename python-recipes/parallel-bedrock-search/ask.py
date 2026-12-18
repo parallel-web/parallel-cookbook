@@ -21,8 +21,10 @@ def send(payload, fallback):
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json"},
     )
-    creds = session.get_credentials().get_frozen_credentials()
-    SigV4Auth(creds, "bedrock", region).add_auth(req)
+    creds = session.get_credentials()
+    if creds is None:
+        raise RuntimeError("Sign in to AWS and check AWS_PROFILE.")
+    SigV4Auth(creds.get_frozen_credentials(), "bedrock", region).add_auth(req)
     response = requests.post(
         url,
         data=req.body,
@@ -30,6 +32,11 @@ def send(payload, fallback):
         timeout=120,
         allow_redirects=False,
     )
+    if response.status_code in (401, 403):
+        raise RuntimeError(
+            f"Bedrock HTTP {response.status_code}. Check credentials, inference "
+            f"permissions and model access in {region}."
+        )
     response.raise_for_status()
     data = response.json()
     if data.get("error") or data["status"] != "completed":
@@ -72,6 +79,7 @@ def ask(topic, fallback):
         ],
     }
     items = send(payload, fallback)
+    # At the tool limit Bedrock can also return an unfinished call with no output.
     calls = [
         i
         for i in items
@@ -79,11 +87,13 @@ def ask(topic, fallback):
         and i.get("name") == "parallel_search"
         and not (fallback and i.get("status") == "incomplete")
     ]
-    if len(calls) != 1 or calls[0].get("status", "completed") != "completed":
+    if len(calls) != 1:
         raise RuntimeError("Expected one completed parallel_search call")
     call = calls[0]
     if call.get("error"):
         raise RuntimeError(call["error"])
+    if call.get("status", "completed") != "completed" or not call.get("output"):
+        raise RuntimeError("The parallel_search call did not complete")
     tool = json.loads(call["output"])
     if tool.get("isError"):
         raise RuntimeError(tool["content"][0]["text"])
@@ -91,8 +101,10 @@ def ask(topic, fallback):
     urls = [r["url"] for r in search["results"]]
     print("Search ID:", search["search_id"])
     print("Sources:", len(urls))
+    if not urls:
+        raise RuntimeError("Parallel returned no sources. Try a broader topic.")
     answer = answer_text(items)
-    if fallback and not answer and urls:
+    if fallback and not answer:
         print("Selecting a URL without tools")
         items = send(
             {
@@ -110,6 +122,8 @@ def ask(topic, fallback):
         )
         answer = answer_text(items)
     if not answer:
+        if fallback:
+            raise RuntimeError("The second request returned no final URL.")
         raise RuntimeError(
             "No final URL. Try python ask.py --fallback with a compatible model."
         )

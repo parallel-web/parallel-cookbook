@@ -59,6 +59,12 @@ def search(query, objective):
 
 
 def lambda_handler(event, context):
+    if not isinstance(event, dict) or not isinstance(event.get("method"), str):
+        return {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": "Invalid request"},
+        }
     reply = {"jsonrpc": "2.0", "id": event.get("id")}
     if event["method"] == "initialize":
         return {
@@ -75,14 +81,15 @@ def lambda_handler(event, context):
         return {**reply, "result": {"tools": [tool]}}
     if event["method"] != "tools/call":
         return {**reply, "error": {"code": -32601, "message": "Unknown method"}}
-    p = event.get("params") or {}
-    args = p.get("arguments", {})
+    params = event.get("params")
+    if not isinstance(params, dict) or params.get("name") != tool["name"]:
+        return {**reply, "error": {"code": -32602, "message": "Invalid input"}}
+    args = params.get("arguments")
     if (
-        p.get("name") != tool["name"]
-        or not isinstance(args, dict)
+        not isinstance(args, dict)
         or args.keys() != fields.keys()
         or not all(
-            isinstance(v, str) and 0 < len(v.strip()) <= 800 for v in args.values()
+            isinstance(v, str) and len(v) <= 800 and v.strip() for v in args.values()
         )
     ):
         return {**reply, "error": {"code": -32602, "message": "Invalid input"}}

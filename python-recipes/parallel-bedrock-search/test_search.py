@@ -47,12 +47,41 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(send.call_args.args[0]["max_tool_calls"], 1)
 
     def test_empty_answer(self, send, _):
-        send.side_effect = [[self.call], [message(URL)]]
+        unfinished = {
+            "type": "mcp_call",
+            "name": "parallel_search",
+            "status": "incomplete",
+        }
+        send.side_effect = [[self.call, unfinished], [message(URL)]]
         ask("AWS", True)
+        self.assertEqual(send.call_count, 2)
         second = send.call_args.args[0]
         self.assertNotIn("tools", second)
         self.assertNotIn("excerpt", second["input"])
         self.assertIn(URL, second["input"])
+
+    def test_no_retry_after_failed_search(self, send, _):
+        send.return_value = [
+            {**self.call, "status": "failed", "error": "Search HTTP 401"}
+        ]
+        with self.assertRaisesRegex(RuntimeError, "Search HTTP 401"):
+            ask("AWS", True)
+        send.assert_called_once()
+
+    def test_empty_results(self, send, _):
+        content = {"text": json.dumps({"search_id": "example", "results": []})}
+        send.return_value = [
+            {**self.call, "output": json.dumps({"content": [content]})}
+        ]
+        with self.assertRaisesRegex(RuntimeError, "no sources"):
+            ask("AWS", True)
+        send.assert_called_once()
+
+    def test_no_third_request(self, send, _):
+        send.side_effect = [[self.call], [message(" ")]]
+        with self.assertRaisesRegex(RuntimeError, "second request"):
+            ask("AWS", True)
+        self.assertEqual(send.call_count, 2)
 
     def test_reject_invented_url(self, send, _):
         send.return_value = [self.call, message(URL + "other")]
@@ -67,6 +96,11 @@ class SearchTests(unittest.TestCase):
 
 
 class HandlerTests(unittest.TestCase):
+    def test_malformed_request(self):
+        self.assertEqual(lambda_handler({}, None)["error"]["code"], -32600)
+        reply = lambda_handler({"method": "tools/call", "params": ["bad"]}, None)
+        self.assertEqual(reply["error"]["code"], -32602)
+
     def test_discovery(self):
         reply = lambda_handler({"method": "tools/list", "id": 1}, None)
         self.assertEqual(reply["result"]["tools"][0]["name"], "parallel_search")

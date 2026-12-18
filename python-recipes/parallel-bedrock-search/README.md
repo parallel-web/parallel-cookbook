@@ -2,15 +2,17 @@
 
 Ask Amazon Bedrock to find the AWS guide to server-side tools, then check that the link it picked came from a real Parallel search.
 
-Bedrock calls the [Lambda function](src/lambda_function.py) as an MCP tool. Lambda reads your key from Secrets Manager and sends the query and objective to Parallel. It returns up to three titles, URLs and short excerpts. The client gets the tool output and the answer in the same response when the model finishes in one turn.
+Bedrock calls the [Lambda function](src/lambda_function.py) as an MCP tool. Lambda reads your key from Secrets Manager and sends the query and objective to the [Parallel Search API](https://docs.parallel.ai/api-reference/search/web). It returns up to three titles, URLs and short excerpts. The client gets the tool output and the answer in the same response when the model finishes in one turn.
 
-Use public topics only. Anyone who can invoke the function can spend your Parallel credits. AWS and Parallel charges can apply.
+Use public topics only. Anyone who can invoke the function can spend your Parallel credits. You pay for Bedrock inference, AWS resources such as Lambda and Secrets Manager, and [Parallel searches](https://docs.parallel.ai/getting-started/pricing).
 
 ## Setup
 
 Use Python 3.13, AWS CLI v2, AWS SAM CLI and a development account in US East (Ohio). Check that the stack and function name `parallel-search-demo` and the secret name `parallel-search-demo/parallel-key` are free. Use a model with server-side Lambda tool support on the Bedrock Responses API in this Region. You need `bedrock-mantle:CreateInference` and permission to invoke Lambda.
 
-Start in the repository root. Use one Bash or Zsh session. If you use a named profile, export `AWS_PROFILE` first. The requirements include the CRT dependency for `aws login`.
+Check the [AWS model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html) for server-side tool calling and the `bedrock-mantle` path under **Programmatic Access**. This recipe uses Mantle because [custom Lambda tools require it](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html). The two commands below use different paths.
+
+Start in the repository root. Use one Bash or Zsh session. If you use a named profile, export `AWS_PROFILE` first. The requirements include the CRT dependency for `aws login`. The unit tests run offline with sample data.
 
 ```sh
 cd python-recipes/parallel-bedrock-search
@@ -19,7 +21,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 export AWS_REGION=us-east-2 AWS_DEFAULT_REGION=us-east-2
 aws sts get-caller-identity
-python -m unittest -v
+python -B -m unittest -v
 sam validate --lint
 ```
 
@@ -37,7 +39,9 @@ Wait for CREATE_COMPLETE. CAPABILITY_IAM acknowledges role creation but grants n
 
 ## Store a dedicated Parallel key
 
-Generate a dedicated key with a low spending limit at https://platform.parallel.ai. You need secretsmanager:PutSecretValue. Only continue after your new stack succeeds. Anyone with direct read access to the secret can retrieve the key.
+After the stack succeeds, create a key just for this demo in [Parallel Platform](https://platform.parallel.ai). You need `secretsmanager:PutSecretValue`. Anyone with direct read access to the secret can retrieve the key.
+
+For separate spend alerts, put the key in a dedicated app and ask an organization admin to set a monthly limit for that app in Settings. [Standard limits send email alerts](https://docs.parallel.ai/resources/faqs) and requests can continue past the threshold.
 
 ```sh
 python - <<'PY'
@@ -66,13 +70,15 @@ python -m json.tool tools.json
 
 ## Run the search
 
-Run `python ask.py` and enter a model ID at the prompt. We tested the single request with `openai.gpt-5.6-sol` on `/openai/v1/responses`.
+Run `python ask.py` and enter a model ID at the prompt. We tested the single request with [`openai.gpt-5.6-sol`](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-sol.html) on `/openai/v1/responses`.
 
 Look for a search ID, a source count and a verified URL. We got three results and [Server-side tool use](https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use-server-side.html). Open the link and check that it describes how Bedrock invokes Lambda. The script checks exact URL membership. You still need to judge relevance.
 
 ## Try the fallback
 
-Run `python ask.py --fallback` and enter a compatible model ID. We tested `openai.gpt-oss-120b` on `/v1/responses`. If one search completes but the answer is empty, you'll see `Selecting a URL without tools`. The second request sends the topic, titles and URLs without tools, so it can't run another search. Both requests can incur charges. A URL outside the original results fails the check in either mode.
+Run `python ask.py --fallback` and enter a compatible model ID. We tested [`openai.gpt-oss-120b`](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-120b.html) on `/v1/responses`.
+
+If the search returns results but the answer is empty, you'll see `Selecting a URL without tools`. The second request sends the topic, titles and URLs without tools, so it can't run another Parallel search. Both requests can incur charges. A URL outside the original results fails the check in either mode.
 
 Try another question with `python ask.py --fallback --topic "AWS What's New announcement for Amazon Bedrock AgentCore general availability"`. Check the headline and publication date.
 
