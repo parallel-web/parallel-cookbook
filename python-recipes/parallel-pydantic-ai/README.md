@@ -1,40 +1,75 @@
-# Web search and fetch with Pydantic AI
+# Structured web research with Pydantic AI
 
-Find Python’s inline script metadata specification and read the section that defines its delimiters.
-
-## What it shows
-
-- Run a Pydantic AI agent with keyless [Parallel MCP](https://docs.parallel.ai/integrations/mcp/quickstart).
-- Use the same tool names with the [Search](https://docs.parallel.ai/search/best-practices) and [Extract](https://docs.parallel.ai/extract/best-practices) APIs.
+Find Python’s inline script metadata specification and return its block delimiters, the source URL, and a supporting quote as a Pydantic object.
 
 ## Quick start
 
-From the repository root, run the example with [uv](https://docs.astral.sh/uv/) and Python 3.11 or later.
+With [uv](https://docs.astral.sh/uv/) and Python 3.11 or later, run these commands from the repository root.
 
 ```sh
 cd python-recipes/parallel-pydantic-ai
 uv run --locked python demo.py
 ```
 
-You’ll see a source URL and an excerpt. The demo uses Pydantic AI’s `FunctionModel` to choose the tool calls, so it needs no model credentials. The web calls are live and subject to anonymous rate limits.
+No credentials are required. Pydantic AI’s `FunctionModel` runs a scripted search and fetch without model inference. The web calls use [Parallel MCP](https://docs.parallel.ai/integrations/mcp/quickstart) and are subject to anonymous rate limits.
 
-To try the direct APIs, set `PARALLEL_API_KEY` in your shell and run `uv run --locked python demo.py --direct`. Standard API charges apply. To test the direct path offline, run `uv run --locked python -m unittest`.
+The demo prints a `BlockDelimiters` object as JSON. Here’s a sample with the quote shortened.
+
+```json
+{
+  "source": "https://packaging.python.org/en/latest/specifications/inline-script-metadata",
+  "opening": "# /// TYPE",
+  "closing": "# ///",
+  "evidence": "`# /// TYPE` where `TYPE` determines how to process the content. ... Block MUST end with the line `# ///`"
+}
+```
+
+`TYPE` is a placeholder. A script metadata block starts with `# /// script`.
 
 ## How it works
 
-`demo.py` calls `web_search` with a goal and two keyword queries. It passes the first result’s URL and the same queries to `web_fetch`. Both calls share one session.
+1. `web_search` looks for the Python packaging specification or PEP 723. The demo skips unrelated results even if they rank first.
+2. `web_fetch` reads the selected page with the same queries and session. The demo looks through the excerpts for a paragraph quoting both delimiters. If the source or passage is missing, it raises an error.
+3. Pydantic AI validates the output against `BlockDelimiters`. Your code can read `result.output.opening` and `result.output.source` directly.
 
-In your application, pass a configured Pydantic AI model to either factory in `research.py`. The following example assumes you’ve already set up `model`.
+## Use your own model
+
+The two factories in `research.py` expose the same tools. The snippets below assume you’ve installed your provider’s dependencies and configured a Pydantic AI `model` that supports tool calls and structured output. Your model chooses the calls and extracts the fields. The scripted demo’s URL and passage checks are specific to `FunctionModel`.
+
+### Keyless MCP
+
+Use MCP for server-managed tools without a Parallel account.
 
 ```python
+from demo import QUESTION, BlockDelimiters
 from research import mcp_agent
 
 agent = mcp_agent(model)
-result = agent.run_sync("Find and read PEP 723. Cite the block delimiters.")
-print(result.output)
+result = agent.run_sync(QUESTION, output_type=BlockDelimiters)
+print(result.output.opening, result.output.source)
 ```
 
-For direct access, use `api_agent(model, client, model.model_name)` with a `parallel.Parallel` client. Create an agent per research task to give each task a new session ID. Adjust `mode` in `research.py` if you need a different balance of latency and result quality.
+### Direct SDK
+
+Use the SDK to control the tool definitions and [Search](https://docs.parallel.ai/search/best-practices) and [Extract](https://docs.parallel.ai/extract/best-practices) settings. Set `PARALLEL_API_KEY` in your shell. Standard API charges apply. To try this path without model inference, run `uv run --locked python demo.py --direct`.
+
+```python
+from parallel import Parallel
+
+from demo import QUESTION, BlockDelimiters
+from research import api_agent
+
+with Parallel() as client:
+    agent = api_agent(model, client, model.model_name)
+    result = agent.run_sync(QUESTION, output_type=BlockDelimiters)
+    print(result.output.opening, result.output.source)
+```
+
+Create a new direct agent for each research task. Its tools share one session ID across calls. The keyless demo instead forwards the session ID returned by MCP.
+
+## Offline tests
+
+Run `uv run --locked python -m unittest` to check source selection, session reuse, error handling, and typed output with simulated MCP responses and a mocked SDK transport.
 
 ## License
 

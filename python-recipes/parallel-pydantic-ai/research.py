@@ -30,7 +30,7 @@ def api_agent(model, client: Parallel, model_id: str | None = None):
         return response.model_dump(include={"results"}, exclude_none=True)
 
     def web_fetch(urls: list[str], objective: str, search_queries: list[str]) -> dict:
-        """Read selected URLs. Specify what to verify and reuse the search queries."""
+        """Read 1–20 URLs. Specify what to verify and reuse the search queries."""
         response = client.extract(
             urls=urls,
             objective=objective,

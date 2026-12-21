@@ -627,12 +627,14 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "parallel-web" },
+    { name = "pydantic" },
     { name = "pydantic-ai-slim", extra = ["mcp"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "parallel-web", specifier = ">=1.10,<2" },
+    { name = "pydantic", specifier = ">=2,<3" },
     { name = "pydantic-ai-slim", extras = ["mcp"], specifier = "==2.83.0" },
 ]
 
