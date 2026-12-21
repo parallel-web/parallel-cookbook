@@ -30,13 +30,18 @@ def check_source(messages, info):
         )
 
     part = messages[-1].parts[0]
+    if isinstance(part, ToolReturnPart) and part.outcome != "success":
+        raise RuntimeError(f"{part.tool_name} failed: {part.content}")
     if not isinstance(part, ToolReturnPart) or not isinstance(part.content, dict):
         raise TypeError("Expected a structured tool result.")
     data = part.content
     if not data.get("results"):
-        raise ValueError(
-            f"{part.tool_name} returned no sources. Check the tool response."
-        )
+        if errors := data.get("errors"):
+            error = errors[0]
+            status = error.get("http_status_code")
+            reason = f"HTTP {status}" if status else error["error_type"]
+            raise RuntimeError(f"Could not fetch {error['url']}: {reason}")
+        raise ValueError(f"{part.tool_name} returned no sources.")
     source = data["results"][0]
     if part.tool_name == "web_search":
         args = {
