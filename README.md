@@ -161,6 +161,7 @@ Claim extraction + verification with cited evidence.
 | Recipe | Description | APIs | Stack | Demo |
 | --- | --- | --- | --- | --- |
 | [**Fact Checker (Cerebras)**](typescript-recipes/parallel-fact-checker-cerebras) | Extracts claims from a passage, runs Search per claim, streams verdicts in real time. | `Search` `Extract` | Cloudflare Workers · Cerebras · AI SDK | – |
+| [**Claim Substantiation**](python-recipes/parallel-claim-substantiation) | Verify a pharma HCP page's promotional claims against the company's evidence library in Turbopuffer first and the open web second: a Task run pulls the claims from the namespace, one Task run per claim returns an MLR-style verdict with the verbatim excerpt, the FDA label check and the chain of library queries and web sources behind it. | `Task` `Data Connectors` | Python · Vercel | [Live](https://claim-substantiation.paralleldemos.com) |
 
 ### Cloud Provider Integrations
 

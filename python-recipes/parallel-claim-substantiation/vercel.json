@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "ignoreCommand": "node ../../../../scripts/vercel-ignore-unaffected.mjs",
+  "functions": {
+    "api/substantiate.py": { "maxDuration": 300 },
+    "api/config.py": { "maxDuration": 30 }
+  }
+}
