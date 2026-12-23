@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Window</title>
+<style>
+__FONTS__
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; user-select: none; -webkit-user-select: none }
+#fit { position: absolute; left: 50%; top: 50%; width: 1024px; height: 600px; transform-origin: center }
+__CSS__
+</style>
+</head>
+<body>
+<div id="fit"></div>
+<script>
+__ENGINE__
+</script>
+<script>
+/* The frame's player. Works offline from the pack baked in at export time. If PACK_URL is set, it also pulls the
+   gift's hosted board (citypack/hosting.py refreshes it: weather every three hours, the whole board each morning)
+   and keeps the last one it got, so a restart without Wi-Fi still shows it. The art, trains and towers never change.
+   The Parallel key never lives on the device. */
+const BAKED = __PACK__;
+const PACK_URL = __PACK_URL__;          // the gift's board.json in Vercel Blob (python3 -m citypack.hosting url <CODE>), or null
+const PREFS = __PREFS__;                // { path, url, token }: where the frame saves "more of / less of" (the token writes only that file), or null
+const REFRESH_MIN = 15;                 // how often to look for a fresher board
+const fitEl = document.getElementById("fit");
+const withBoard = b => ({ ...BAKED, ...b, photos: { ...BAKED.photos, ...(b.photos || {}) }, art: BAKED.art, transit: BAKED.transit, landmarks: BAKED.landmarks, giverTz: BAKED.giverTz || b.giverTz });
+const newer = b => b && b.captured && Date.parse(b.captured) > Date.parse(pack.captured || 0);
+// Every installation uses the same file path on the Pi. Keep each gift's board and pending writes separate.
+const storageKey = "city-window:" + (PACK_URL || BAKED.slug);
+let pack = BAKED, api = null, prefs = null;
+try { const kept = JSON.parse(localStorage.getItem(storageKey + ":board")); if (PACK_URL && newer(kept)) pack = withBoard(kept); } catch (e) { /* no storage: start from the baked pack */ }
+try { prefs = JSON.parse(localStorage.getItem(storageKey + ":prefs")); } catch (e) { /* no storage */ }
+
+// Preferences: kept here so the board follows them at once, and saved to prefs.json for the next update (the hosted job
+// reads them and researches the board again). A save that fails offline is sent again at the next refresh.
+function keepPrefs(p) { prefs = p; try { localStorage.setItem(storageKey + ":prefs", JSON.stringify(p)); } catch (e) {} }
+async function sendPrefs() {
+  if (!PREFS || !prefs || !prefs.unsent) return;
+  try {
+    const body = JSON.stringify({ v: 1, at: prefs.at, blocks: prefs.blocks, more: prefs.more, less: prefs.less });
+    const r = await fetch("https://vercel.com/api/blob/?pathname=" + encodeURIComponent(PREFS.path), { method: "PUT", body,
+      headers: { authorization: "Bearer " + PREFS.token, "x-api-version": "12", "x-vercel-blob-access": "public", "x-content-type": "application/json" } });
+    if (r.ok) keepPrefs({ ...prefs, unsent: false });
+  } catch (e) { /* offline: tried again at the next refresh */ }
+}
+async function fetchPrefs() {  // preferences saved somewhere else (another frame on the same gift, or after a reinstall)
+  if (!PREFS || (prefs && prefs.unsent)) return;
+  try {
+    const r = await fetch(PREFS.url, { cache: "no-store" });
+    if (r.ok) { const p = await r.json(); if (p && p.at && (!prefs || p.at > prefs.at)) { keepPrefs(p); if (!api || !api.busy()) boot(); } }
+  } catch (e) { /* none saved yet, or offline */ }
+}
+const savePrefs = p => { keepPrefs({ ...p, unsent: true }); sendPrefs(); };  // p: { at, blocks, more, less } from the screen
+
+// The pack says when it was captured; the frame always shows the real time, in their city and yours.
+function liveNow(p) {
+  const fmt = (tz, o) => new Intl.DateTimeFormat("en-US", { timeZone: tz, ...o }).format(new Date());
+  const there = { day: fmt(p.tz, { weekday: "long" }).toLowerCase(), hm: fmt(p.tz, { hour: "numeric", minute: "2-digit", hour12: false }) };
+  const [h, m] = there.hm.split(":").map(Number);
+  const now = { ...p.now, day: there.day, min: (h % 24) * 60 + m, there: fmt(p.tz, { hour: "numeric", minute: "2-digit" }), thereDay: fmt(p.tz, { weekday: "long" }) };
+  if (p.giverTz) { now.here = fmt(p.giverTz, { hour: "numeric", minute: "2-digit" }); now.hereDay = fmt(p.giverTz, { weekday: "long" }); }
+  return { ...p, now };
+}
+// The screen is 600 tall and as wide as the panel's shape allows: 1067 on a 16:9 panel (the Touch Display 2 at 1280x720), 1024 at least.
+const widthFor = () => Math.min(1067, Math.max(1024, Math.round(600 * innerWidth / innerHeight)));
+let SW = widthFor();
+function boot() {
+  if (api) api.destroy(); SW = widthFor(); fitEl.style.width = SW + "px";
+  api = CityWindow.mount(fitEl, liveNow(pack), { pageMs: 9000, width: SW, touch: true, prefs: prefs || {}, onPrefs: savePrefs });
+  fit();
+}
+function fit() { const k = Math.min(innerWidth / SW, innerHeight / 600); fitEl.style.transform = `translate(-50%, -50%) scale(${k})`; }
+// Ask the compositor not to blank the screen while the page shows (on top of the Pi's own blanking setting).
+async function keepAwake() { try { if (navigator.wakeLock && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch (e) { /* not offered: the Pi's setting still applies */ } }
+async function refresh() {
+  if (!PACK_URL) return;
+  try {
+    const r = await fetch(PACK_URL, { cache: "no-store" });
+    if (r.ok) { const b = await r.json(); if (newer(b)) { pack = withBoard(b); if (!api.busy()) boot(); try { localStorage.setItem(storageKey + ":board", JSON.stringify(b)); } catch (e) {} } }
+  } catch (e) { /* offline: keep showing what we have */ }
+  await sendPrefs(); await fetchPrefs();
+}
+addEventListener("resize", () => widthFor() !== SW ? boot() : fit());
+boot();
+keepAwake(); document.addEventListener("visibilitychange", keepAwake);
+setInterval(() => { if (!api.busy()) boot(); }, 10 * 60 * 1000);  // re-read the clock: open/closed and the sky follow real time (not while a card is open)
+setInterval(refresh, REFRESH_MIN * 60 * 1000); refresh();
+setInterval(() => { const p = liveNow(pack); fitEl.querySelectorAll("[data-when]").forEach(el => el.textContent = `${p.now.thereDay} ${p.now.there}`); fitEl.querySelectorAll("[data-here]").forEach(el => el.textContent = p.now.hereCity ? `Your time: ${p.now.hereDay} ${p.now.here}` : ""); }, 30 * 1000);
+</script>
+</body>
+</html>

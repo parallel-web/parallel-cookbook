@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "crons": [{ "path": "/api/refresh", "schedule": "5 * * * *" }],
+  "functions": {
+    "api/refresh.py": { "maxDuration": 800, "excludeFiles": "{packs,device,configs,gifts,screen,docs}/**" }
+  }
+}

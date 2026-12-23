@@ -1,0 +1,5 @@
+# Everything, including drawing a new city with Gemini (the art and landmark steps)
+-r requirements.txt
+numpy>=1.26
+google-genai>=1.20
+google-auth>=2.30

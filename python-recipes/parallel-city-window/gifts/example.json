@@ -1,0 +1,13 @@
+{
+  "slug": "london-example",
+  "art_from": "london",
+  "city": "London",
+  "home": { "query": "Peckham, London", "label": "Peckham" },
+  "from_name": "Alex",
+  "board": {
+    "blocks": ["coffee", "new_restaurants", "music", "whats_on", "local_news"],
+    "custom": { "label": "SLOW SUNDAYS", "ask": "Parks, markets and long lunches for a slow Sunday" }
+  },
+  "frame": { "city": "Toronto", "tz": "America/Toronto" },
+  "visit": { "from": ["YYZ"], "label_from": "Toronto" }
+}

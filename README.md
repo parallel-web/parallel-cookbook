@@ -109,7 +109,10 @@ Take a thin input (a name, a domain) and return structured, cited fields.
 | Recipe | Description | APIs | Stack | Demo |
 | --- | --- | --- | --- | --- |
 | [**Supabase Enrichment**](typescript-recipes/parallel-supabase-enrichment) | Real-time enrichment pipeline — INSERT a company, an Edge Function fires a Task, results stream back via Supabase Realtime. | `Task` `Webhooks` | Next.js · Supabase Edge Functions · Postgres | – |
-| [**Large-Scale Tasks**](python-recipes/Large_Scale_Tasks_Recipe.py) | Production batch script for 1k+ row CSVs — three-stage enqueue → fetch → merge with retry, dry-run, and idempotent state. | `Task Group` | Python | – |
+| [**Large-Scale Tasks**](python-recipes/Large_Scale_Tasks_Recipe.py) | Resumable batch runner for CSVs of any size — plan, paced submit at 1,000 runs/request, status, JSONL export with row-level validation. | `Task Group` | Python | – |
+| [**Equity Tear Sheets**](python-recipes/parallel-tear-sheets) | Turn a CSV of public companies into cited two-page PDF tear sheets: five focused Task runs per company, a thesis run on their facts, and a research basis page for every field. | `Task Group` | Python · WeasyPrint | – |
+| [**Patent Claim Charts**](python-recipes/parallel-claim-charts) | Turn a CSV of patents and products into evidence-of-use claim charts: claim 1 copied verbatim, one Task run of evidence per chart, non-patent prior art, with whole-quote checks and source-supported prior-art dates. | `Extract` `Task Group` | Python · WeasyPrint | – |
+| [**Drug Asset Profiles**](python-recipes/parallel-drug-profiles) | Turn a CSV of drugs into cited PDF asset profiles: regulatory status in four regions, the US label copied verbatim, pivotal trials and results, exclusivity and an outlook, with every trial ID, PubMed ID, FDA application and label checked against its registry. | `Task Group` `Data Connectors` `Extract` `Images` | Python · WeasyPrint | – |
 | [**Task Group + Temporal**](python-recipes/Task_Group_Temporal_Recipe.py) | Combine Task Groups with Temporal workflow orchestration for enterprise-grade durability. | `Task Group` | Python · Temporal | – |
 
 ### Realtime Streaming (SSE)
@@ -129,6 +132,8 @@ Recurring research, cron jobs, and webhook delivery.
 | [**Daily Insights**](typescript-recipes/parallel-daily-insights) | Cron-triggered daily research feed — runs Tasks on a schedule, persists to KV, publishes a public data feed. Includes a `SPEC.md` showing the task spec used. | `Task` `Webhooks` `Cron` | Cloudflare Workers · KV | – |
 | [**Vendor Intelligence**](typescript-recipes/parallel-vendor-intelligence) | Researches vendor risk, watches the structured report for changes, and runs follow-up research only when a change crosses the review threshold. | `Task` `Deep Research` `Monitors` | TypeScript · Local scripts | – |
 | [**Investor Signals + Sales Enrichment**](python-recipes/parallel-investor-signals) | Track VC funds *you* choose for new AI-native rounds — one daily Monitor per fund, each detection chain-verified by a follow-up Task, scored, CRM-checked, and posted to Slack — plus a cited company-enrichment app. Bring your own watchlist and CRM; includes an `AGENTS.md` one-command setup. | `Task` `Monitors` `Webhooks` `Cron` | Python · FastAPI · React · Vercel | – |
+| [**Said & Done**](typescript-recipes/parallel-said-and-done) | What 100 public companies promised investors, on earnings calls and in company releases, and what happened. A Task run per company finds five live promises, a deeper run per promise rebuilds its history, separate AI runs fact-check every outcome, and one Monitor per company triggers update runs after each new call, all driven by webhooks. The reader distinguishes exact quotes, related excerpts and Task summaries. | `Task` `Extract` `Search` `Image Search` `Monitors` `Webhooks` | Next.js · Vercel | [Live](https://earnings-calls.paralleldemos.com) · [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fparallel-web%2Fparallel-cookbook%2Ftree%2Fmain%2Ftypescript-recipes%2Fparallel-said-and-done&project-name=parallel-said-and-done&repository-name=parallel-said-and-done) |
+| [**City Window**](python-recipes/parallel-city-window) | A 7-inch Raspberry Pi display that shows someone far away your city: its skyline drawn once under the live sky, and an airport-style board of what's open, new and on near you. One ranked Responses API list per city per day, Places for the distance from home, Flights for the fare to visit, kept fresh by an hourly Vercel Cron. | `Responses` `Places` `Flights` `Images` `Task` | Python · Raspberry Pi · Vercel | – |
 
 ### Deep Research & Notebooks
 
@@ -139,6 +144,7 @@ Long-running, exploratory research with structured outputs and citations.
 | [**Market Analysis Demo**](python-recipes/market-analysis-demo) | Flask app that turns a market-research prompt into a streamed report with email delivery. SSE progress + webhook completion. | `Task` `Deep Research` `SSE` `Webhooks` | Python · Flask · Postgres · Resend | [Live](https://market-analysis-demo.parallel.ai) |
 | [**Deep Research Notebook**](python-recipes/Deep_Research_Recipe.ipynb) | Interactive Jupyter walkthrough of Deep Research — text + JSON outputs, citations, confidence scores, webhook patterns. | `Deep Research` `Webhooks` | Jupyter · Python | – |
 | [**Due Diligence Agent (Deep Agents)**](python-recipes/parallel-deepagents-due-diligence) | Multi-agent DD on LangChain Deep Agents — five Phase-1 subagents + per-competitor Phase-2 fan-out. `parse_basis` for per-field confidence, `previous_interaction_id` for chained follow-ups, disk-backed workpapers. Validated on Rivian: 14 min, 10 Task calls, 33KB cited memo. | `Task` `Search` | Python · LangChain · Deep Agents | [Sample memo](python-recipes/parallel-deepagents-due-diligence/reports/workpapers/rivian-due-diligence-report.md) |
+| [**Shopify Due Diligence (Managed Deep Agents)**](python-recipes/parallel-managed-deepagents-due-diligence) | Dated Shopify financial brief and same-thread follow-up using LangSmith-managed Parallel search, with no Parallel API key. | `Search` `MCP` | Python · Managed Deep Agents · LangSmith | [Sample brief](python-recipes/parallel-managed-deepagents-due-diligence/samples/shopify-brief-2026-09-23.md) |
 
 ### Identity & Entity Resolution
 
@@ -155,6 +161,7 @@ Claim extraction + verification with cited evidence.
 | Recipe | Description | APIs | Stack | Demo |
 | --- | --- | --- | --- | --- |
 | [**Fact Checker (Cerebras)**](typescript-recipes/parallel-fact-checker-cerebras) | Extracts claims from a passage, runs Search per claim, streams verdicts in real time. | `Search` `Extract` | Cloudflare Workers · Cerebras · AI SDK | – |
+| [**Claim Substantiation**](python-recipes/parallel-claim-substantiation) | Verify a pharma HCP page's promotional claims against the company's evidence library in Turbopuffer first and the open web second: a Task run pulls the claims from the namespace, one Task run per claim returns an MLR-style verdict with the verbatim excerpt, the FDA label check and the chain of library queries and web sources behind it. | `Task` `Data Connectors` | Python · Vercel | [Live](https://claim-substantiation.paralleldemos.com) |
 
 ### Cloud Provider Integrations
 

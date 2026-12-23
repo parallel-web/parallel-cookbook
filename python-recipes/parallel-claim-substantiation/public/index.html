@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim substantiation · Parallel × Turbopuffer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/fonts.css">
+<style>
+:root {
+  --off-white:#FCFCFA; --white:#FFFFFF; --ink:#1D1B16; --brand:#FB631B; --brand-hover:#F4793F; --wash:#FCDDCF;
+  --g100:#F6F6F6; --g200:#EEEEEE; --g300:#E5E5E5; --g400:#D6D6D6; --g500:#ADADAC; --g600:#858483; --g700:#5C5B59;
+  --card:#F2F1EE; --rule-2:#D4D2CA; --rail:#B9B5AC; --error:#E14942; --success:#69BE78; --amber:#D9880F;
+  --lib:#2F5BEA; --lib-wash:#E6ECFD;
+  --sans:'Gerstner Programm','Geist',Arial,Helvetica,sans-serif;
+  --mono:'FT System Mono','Geist Mono','SF Mono','Courier New',monospace;
+  --display:'NaN Holo','Gerstner Programm','Geist',Arial,sans-serif;
+  --ease:cubic-bezier(0.8,0.45,0.2,1);
+}
+* { margin:0; padding:0; box-sizing:border-box; font-weight:400; }
+body { background:var(--off-white); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:24px; font-feature-settings:"tnum" 1; }
+.wrap { max-width:1184px; margin:0 auto; padding:0 48px 80px; position:relative; }
+.wrap::before, .wrap::after { content:''; position:absolute; top:0; bottom:0; width:1px; background:var(--g300); }
+.wrap::before { left:24px; } .wrap::after { right:24px; }
+.top { display:flex; justify-content:space-between; align-items:center; padding:24px 0 16px; border-bottom:1px solid var(--g300); }
+.top img { width:132px; height:auto; display:block; }
+.kick { font-family:var(--mono); font-size:11px; line-height:16px; letter-spacing:.06em; text-transform:uppercase; color:var(--g600); }
+h1 { font-family:var(--display); font-weight:500; font-size:36px; line-height:40px; letter-spacing:-1.08px; margin:40px 0 0; }
+.lede { font-size:16px; line-height:24px; color:var(--g700); margin-top:8px; max-width:760px; }
+.card { background:var(--white); border:1px solid var(--g300); border-radius:4px; padding:24px; margin-top:24px; }
+.cardhead { display:flex; align-items:baseline; gap:12px; margin-bottom:16px; }
+.cardhead .n { font-family:var(--mono); font-size:11px; color:var(--brand); }
+.cardhead h2 { font-size:16px; line-height:24px; font-weight:500; }
+.cardhead .right { margin-left:auto; }
+label.f { display:block; }
+label.f .kick { display:block; margin-bottom:4px; }
+select, input[type=number] { width:100%; height:40px; border:1px solid var(--g300); border-radius:4px; background:var(--off-white); font-family:var(--mono); font-size:13px; padding:0 12px; color:var(--ink); }
+select:focus, input:focus { outline:none; border-color:var(--ink); background:var(--white); }
+.row { display:grid; grid-template-columns:1.4fr 1.2fr .6fr .8fr auto; gap:16px; align-items:end; }
+.btn { height:40px; font-family:var(--mono); font-size:13px; line-height:16px; text-transform:uppercase; letter-spacing:.02em; border-radius:4px; padding:8px 24px; cursor:pointer; border:0; background:var(--brand); color:var(--white); white-space:nowrap; }
+.btn:hover { background:var(--brand-hover); }
+.btn.ghost { background:var(--white); color:var(--ink); border:1px solid var(--g300); height:32px; padding:0 12px; font-size:11px; }
+.btn.ghost:hover { border-color:var(--ink); }
+.btn:disabled { opacity:.5; cursor:default; }
+.err { font-family:var(--mono); font-size:13px; line-height:16px; color:var(--error); margin-top:8px; min-height:16px; }
+.note { font-size:13px; line-height:20px; color:var(--g600); margin-top:12px; }
+.stats { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); border-top:1px solid var(--ink); }
+.stat { padding:12px 16px 16px 0; }
+.stat + .stat { padding-left:16px; border-left:1px solid var(--g300); }
+.stat .v { font-weight:500; font-size:32px; line-height:36px; letter-spacing:-.5px; color:var(--g500); }
+.stat .v.on { color:var(--ink); }
+.stat.p .v.on { color:var(--brand); }
+.stat.l .v.on { color:var(--lib); }
+.stat .kick { margin-top:4px; }
+.steps { list-style:none; margin-top:24px; }
+.step { display:grid; grid-template-columns:16px minmax(0, 1fr) 72px; gap:16px; position:relative; padding-bottom:24px; }
+.step:last-child { padding-bottom:0; }
+.step::before { content:''; position:absolute; left:7px; top:16px; bottom:0; width:1px; background:var(--g300); }
+.step:last-child::before { display:none; }
+.step.done::before { background:var(--ink); }
+.dot { width:16px; height:16px; border-radius:50%; border:1px solid var(--g400); background:var(--white); margin-top:4px; position:relative; z-index:1; }
+.step.active .dot { border-color:var(--brand); background:var(--brand); animation:pulse 1s var(--ease) infinite; }
+.step.done .dot { border-color:var(--ink); background:var(--ink); }
+.step.done .dot::after { content:''; position:absolute; left:5px; top:2px; width:4px; height:8px; border:solid var(--white); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+@keyframes pulse { 50% { box-shadow:0 0 0 4px var(--wash); } }
+.sname { font-size:16px; line-height:24px; font-weight:500; color:var(--g500); }
+.step.active .sname, .step.done .sname { color:var(--ink); }
+.ssub { font-size:13px; line-height:16px; color:var(--g600); }
+.stime { font-family:var(--mono); font-size:13px; line-height:24px; text-align:right; color:var(--g500); }
+.step.active .stime { color:var(--brand); }
+.step.done .stime { color:var(--ink); }
+.input { font-family:var(--mono); font-size:13px; line-height:20px; background:var(--card); border-radius:4px; padding:8px 12px; margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.chip { font-family:var(--mono); font-size:12px; line-height:16px; padding:4px 8px; border-radius:2px; background:var(--card); color:var(--ink); opacity:0; animation:pop .3s var(--ease) forwards; }
+.chip .k { color:var(--g600); margin-right:8px; text-transform:uppercase; font-size:10px; letter-spacing:.06em; }
+.chip.lib { background:var(--lib-wash); }
+.chip.lib .k { color:var(--lib); }
+.chip.web .k { color:var(--brand); }
+@keyframes pop { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.claimlist { list-style:none; margin-top:8px; display:grid; gap:6px; }
+.claimrow { display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:12px; align-items:center; padding:8px 12px; background:var(--card); border-radius:4px; font-size:13px; line-height:18px; opacity:0; animation:pop .3s var(--ease) forwards; }
+.claimrow .num { font-family:var(--mono); font-size:11px; color:var(--brand); }
+.claimrow .txt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.claimrow .state { font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--g600); white-space:nowrap; }
+.claimrow.running .state { color:var(--brand); }
+.claimrow.running .state::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--brand); margin-right:6px; animation:pulse 1s var(--ease) infinite; vertical-align:middle; }
+.v { display:inline-block; font-family:var(--mono); font-size:11px; line-height:16px; letter-spacing:.06em; text-transform:uppercase; padding:4px 8px; border-radius:2px; }
+.v.verified { background:#E4F3E7; color:#2E6B39; }
+.v.qualified { background:var(--white); color:var(--amber); box-shadow:inset 0 0 0 1px var(--amber); }
+.v.not_verified { background:var(--error); color:var(--white); }
+.v.needs_review { background:var(--g200); color:var(--ink); }
+.v.error { background:var(--g200); color:var(--error); }
+.o { display:inline-block; font-family:var(--mono); font-size:10px; line-height:14px; letter-spacing:.06em; text-transform:uppercase; padding:2px 6px; border-radius:2px; margin-left:6px; }
+.o.lib { background:var(--lib-wash); color:var(--lib); }
+.o.web { background:var(--wash); color:var(--brand); }
+.o.none { background:var(--g100); color:var(--g600); }
+.o.lbl { background:var(--white); box-shadow:inset 0 0 0 1px var(--g300); color:var(--g700); }
+.o.lbl.bad { box-shadow:inset 0 0 0 1px var(--error); color:var(--error); }
+.empty { font-family:var(--mono); font-size:13px; color:var(--g500); }
+.ledger { display:grid; gap:16px; }
+.claim { border:1px solid var(--g300); border-radius:4px; background:var(--white); opacity:0; animation:pop .3s var(--ease) forwards; }
+.claim .head { display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:12px; padding:16px; align-items:start; }
+.claim .head .num { font-family:var(--mono); font-size:11px; color:var(--brand); padding-top:4px; }
+.claim .head .ct { font-size:16px; line-height:24px; font-weight:500; }
+.claim .head .cs { font-size:12px; line-height:16px; color:var(--g600); margin-top:2px; }
+.claim .head .secs { font-family:var(--mono); font-size:11px; color:var(--g600); text-align:right; margin-top:6px; }
+.claim .body { border-top:1px solid var(--g300); padding:16px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; }
+.claim h3 { font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--g600); margin-bottom:8px; font-weight:400; }
+.chain { list-style:none; display:grid; gap:6px; }
+.hop { display:grid; grid-template-columns:18px minmax(0,1fr); gap:10px; padding:8px 10px; border-radius:4px; background:var(--card); font-size:12px; line-height:16px; }
+.hop.lib { box-shadow:inset 2px 0 0 var(--lib); }
+.hop.web { box-shadow:inset 2px 0 0 var(--brand); }
+.hop .i { font-family:var(--mono); font-size:10px; color:var(--g600); padding-top:1px; }
+.hop .q { font-family:var(--mono); font-size:11px; color:var(--ink); overflow-wrap:anywhere; }
+.hop .r { color:var(--g700); margin-top:4px; }
+.hop .r b { font-weight:500; color:var(--ink); }
+.hop a { color:var(--ink); text-decoration:none; }
+.hop a:hover { color:var(--brand); }
+.hop img { width:12px; height:12px; border-radius:2px; vertical-align:-2px; margin-right:4px; }
+.ev { display:grid; gap:10px; }
+.ex { font-family:var(--mono); font-size:11.5px; line-height:17px; background:var(--card); border-left:2px solid var(--lib); border-radius:4px; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; }
+.ex.web { border-left-color:var(--brand); }
+.ex.none { border-left-color:var(--g400); color:var(--g600); }
+.src { font-size:12px; line-height:16px; color:var(--g700); overflow-wrap:anywhere; }
+.src a { color:var(--ink); text-decoration:none; } .src a:hover { color:var(--brand); }
+.src b { font-weight:500; color:var(--ink); }
+.why { font-size:13px; line-height:20px; color:var(--g700); border-left:1px solid var(--rail); padding-left:12px; }
+.qual { font-size:12px; line-height:18px; padding:8px 12px; border-radius:4px; background:#FFF6E8; color:#7A4E00; }
+.verdictline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--g700); padding-top:8px; border-top:1px dashed var(--g300); }
+details.config { margin-top:24px; }
+details.config summary { font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--g600); cursor:pointer; }
+pre { font-family:var(--mono); font-size:12px; line-height:16px; background:var(--white); border:1px solid var(--g300); border-radius:8px; padding:16px; margin-top:8px; overflow-x:auto; }
+pre .p { color:var(--brand); }
+@media (max-width:900px) {
+  .wrap { padding:0 24px 48px; } .wrap::before { left:12px; } .wrap::after { right:12px; }
+  .row { grid-template-columns:1fr 1fr; } .row .btn { grid-column:1 / -1; }
+  .claim .body { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .stat:nth-child(4) { padding-left:0; border-left:0; } .top .kick { display:none; }
+}
+@media (max-width:560px) { .wrap { padding:0 16px 48px; } .wrap::before, .wrap::after { display:none; } h1 { font-size:28px; line-height:32px; } .row { grid-template-columns:1fr; } .stat .v { font-size:24px; line-height:28px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="/parallel-lockup.svg" alt="Parallel">
+    <span class="kick">Parallel Task API × Turbopuffer data connector · live</span>
+  </header>
+  <h1>Claim substantiation</h1>
+  <p class="lede">Pick a product and an HCP page. Parallel pulls the page's promotional claims from the company's evidence library in Turbopuffer, then verifies each one: library first, open web second. Every claim ends with a verdict, the verbatim evidence, and the chain of library queries and web sources that produced it.</p>
+
+  <section class="card">
+    <div class="cardhead"><span class="n">01</span><h2>Product</h2></div>
+    <div class="row">
+      <label class="f"><span class="kick">Product</span><select id="product"></select></label>
+      <label class="f"><span class="kick">HCP page</span><select id="page"></select></label>
+      <label class="f"><span class="kick">Claims</span><input type="number" id="limit" min="1" max="8" value="4"></label>
+      <label class="f"><span class="kick">Processor</span><select id="processor"><option value="pro">pro</option><option value="core">core (faster)</option></select></label>
+      <button class="btn" id="run">Substantiate →</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="note">The evidence library is public material (FDA labels, FDA review, ClinicalTrials.gov records, pivotal publications) plus a ledger of the page's claims, embedded in a Turbopuffer namespace. Nothing entered here is stored.</div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><span class="n">02</span><h2>Flow</h2></div>
+    <div class="stats">
+      <div class="stat l"><div class="v" id="s-lib">·</div><div class="kick">Turbopuffer queries</div></div>
+      <div class="stat p"><div class="v" id="s-web">·</div><div class="kick">Open-web sources</div></div>
+      <div class="stat"><div class="v" id="s-verified">·</div><div class="kick">Verified</div></div>
+      <div class="stat"><div class="v" id="s-avg">·</div><div class="kick">Per claim, cited answer</div></div>
+      <div class="stat"><div class="v" id="s-total">0.0s</div><div class="kick">End to end</div></div>
+      <div class="stat"><div class="v" id="s-cost">·</div><div class="kick">Cost at list price</div></div>
+    </div>
+    <ol class="steps">
+      <li class="step" data-s="input"><span class="dot"></span>
+        <div><div class="sname">Input</div><div class="ssub">Product, page, and the connector the runs attach</div><div class="input" id="d-input">Product: …</div></div>
+        <span class="stime" id="t-input"></span></li>
+      <li class="step" data-s="pull"><span class="dot"></span>
+        <div><div class="sname">Pull the claims from Turbopuffer</div><div class="ssub">A Task run calls the connector's search tool and returns the page's claim ledger</div>
+          <div class="chips" id="pullchips"></div><ol class="claimlist" id="claimlist"></ol></div>
+        <span class="stime" id="t-pull"></span></li>
+      <li class="step" data-s="verify"><span class="dot"></span>
+        <div><div class="sname">Verify each claim</div><div class="ssub">One Task run per claim, in parallel: Turbopuffer first, then the open web, excerpt quoted verbatim</div></div>
+        <span class="stime" id="t-verify"></span></li>
+      <li class="step" data-s="ledger"><span class="dot"></span>
+        <div><div class="sname">Verdict ledger</div><div class="ssub" id="d-ledger">Verdict, evidence and research chain per claim</div></div>
+        <span class="stime" id="t-ledger"></span></li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><span class="n">03</span><h2>Verdict ledger</h2><span class="right"><button class="btn ghost" id="download" disabled>Download ledger ↓</button></span></div>
+    <div id="ledger"><div class="empty">Pick a product and press Substantiate.</div></div>
+  </section>
+
+  <details class="config">
+    <summary>REQUEST SHAPE</summary>
+<pre>POST https://api.parallel.ai/v1/tasks/runs
+{
+  "input": "…claim, page, procedure: library first, then open web…",
+  "processor": "pro",
+  "task_spec": {"output_schema": {"type": "json", "json_schema": {…verdict, origin, excerpt, label…}}},
+  <span class="p">"mcp_servers": [{"type": "url", "name": "turbopuffer",
+                   "url": "https://search-mcp-preview.turbopuffer.com/mcp"}]</span>
+}
+# No credentials in the request: the org saved its Turbopuffer key, namespace and region once
+# in Settings → Data connections. Each library query is returned in output.mcp_tool_calls;
+# library and web facts are cited per field in output.basis.</pre>
+  </details>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const favicon = d => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=32`;
+const fmt = (s, d = 1) => s.toFixed(d) + 's';
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+const nice = s => String(s ?? '').replace(/_/g, ' ');
+const ORIGIN = { private_library: ['lib', 'from library'], open_web: ['web', 'from open web'], both: ['lib', 'library + web'], none: ['none', 'no source found'] };
+
+let examples = null, current = null, timer = null, t0 = 0, active = null, activeSince = 0;
+let claims = [], results = {}, stats = null, meta = {}, pullCost = 0;
+const now = () => (performance.now() - t0) / 1000;
+
+function step(name, state, time) {
+  const el = document.querySelector(`.step[data-s="${name}"]`);
+  el.classList.remove('active', 'done');
+  if (state) el.classList.add(state);
+  if (state === 'active') { active = name; activeSince = now(); }
+  if (time != null) $('t-' + name).textContent = fmt(time);
+}
+function tick() { $('s-total').textContent = fmt(now()); if (active) $('t-' + active).textContent = fmt(now() - activeSince); }
+function setStat(id, v) { $(id).textContent = v; $(id).classList.add('on'); }
+
+function reset(product, page, limit, processor) {
+  for (const s of ['input', 'pull', 'verify', 'ledger']) { step(s, null); $('t-' + s).textContent = ''; }
+  const p = examples.products.find(x => x.id === product), pg = p.pages.find(x => x.id === page);
+  $('d-input').textContent = `Product: ${p.name}\nPage: ${pg.url}\nClaims: first ${limit} in the ledger · processor ${processor}\nConnector: turbopuffer (org's saved key, namespace, region attached by Parallel)`;
+  $('pullchips').innerHTML = ''; $('claimlist').innerHTML = ''; $('d-ledger').textContent = 'Verdict, evidence and research chain per claim';
+  for (const id of ['s-lib', 's-web', 's-verified', 's-avg', 's-cost']) { $(id).textContent = '·'; $(id).classList.remove('on'); }
+  $('s-total').classList.add('on');
+  $('ledger').innerHTML = '<div class="empty">Waiting for the claims…</div>';
+  $('download').disabled = true;
+  claims = []; results = {}; stats = null; meta = { product, page, limit, processor };
+  t0 = performance.now();
+  step('input', 'done', 0); step('pull', 'active');
+  clearInterval(timer); timer = setInterval(tick, 100);
+}
+function stop(total) { clearInterval(timer); timer = null; active = null; if (total != null) $('s-total').textContent = fmt(total); }
+
+function claimRow(c, i) {
+  return `<li class="claimrow" id="row-${esc(c.claim_id)}" style="animation-delay:${i * 60}ms"><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="txt" title="${esc(c.claim_text_verbatim)}">${esc(c.claim_text_verbatim)}</span><span class="state">queued</span></li>`;
+}
+function setRow(id, state, html) {
+  const row = $('row-' + id); if (!row) return;
+  row.classList.toggle('running', state === 'running');
+  row.querySelector('.state').innerHTML = html;
+}
+
+function onEvent(e) {
+  if (e.stage === 'claims') {
+    step('pull', 'done', e.t);
+    const calls = e.tool_calls || [];
+    $('pullchips').innerHTML = calls.map(t => `<span class="chip lib"><span class="k">turbopuffer.${esc(t.tool_name)}</span>${esc(t.arguments && t.arguments.query || '')} → ${t.passages} passages</span>`).join('')
+      + (e.ledger_title ? `<span class="chip"><span class="k">ledger</span>${esc(e.ledger_title.replace(/ \(claim_ledger.*$/, ''))}</span>` : '');
+    claims = e.claims;
+    $('claimlist').innerHTML = claims.map(claimRow).join('');
+    pullCost = e.cost_usd || 0;
+    if (e.cost_usd != null) setStat('s-cost', '$' + e.cost_usd.toFixed(3));
+    document.querySelector('.step[data-s="pull"] .ssub').textContent = `${claims.length} claims retrieved from the namespace in ${fmt(e.seconds)} (one ${e.processor} run, ${e.tool_calls.length} library quer${e.tool_calls.length === 1 ? 'y' : 'ies'})`;
+    setStat('s-lib', calls.filter(t => t.server_name === 'turbopuffer').length);
+    if (!claims.length) { $('ledger').innerHTML = '<div class="empty">The library returned no claims for this page.</div>'; }
+  }
+  if (e.stage === 'verifying') { step('verify', 'active'); for (const c of claims) setRow(c.claim_id, 'queued', 'queued'); $('ledger').innerHTML = '<div class="empty">Verifying ' + claims.length + ' claims in parallel…</div>'; }
+  if (e.stage === 'claim_started') setRow(e.claim_id, 'running', 'researching');
+  if (e.stage === 'claim_result') {
+    results[e.claim_id] = e;
+    setRow(e.claim_id, 'done', `<span class="v ${esc(e.verdict.status)}">${esc(e.verdict.label)}</span>`);
+    renderLedger();
+    const done = Object.values(results).filter(r => r.stage === 'claim_result');
+    setStat('s-lib', done.reduce((n, r) => n + r.library_queries, 0) + (Number($('s-lib').dataset.pull) || 0));
+    setStat('s-web', done.reduce((n, r) => n + r.web_sources, 0));
+    setStat('s-verified', `${done.filter(r => r.verdict.status === 'verified' || r.verdict.status === 'qualified').length}/${claims.length}`);
+    const secs = done.map(r => r.seconds).filter(x => x != null);
+    if (secs.length) setStat('s-avg', fmt(secs.reduce((a, b) => a + b, 0) / secs.length, 0));
+    setStat('s-cost', '$' + (pullCost + done.reduce((n, r) => n + (r.cost_usd || 0), 0)).toFixed(3));
+  }
+  if (e.stage === 'claim_error') { results[e.claim_id] = e; setRow(e.claim_id, 'done', `<span class="v error">${esc(e.short || 'failed')}</span>`); renderLedger(); }
+  if (e.stage === 'done') {
+    stats = e.stats;
+    step('verify', 'done', e.t); step('ledger', 'done', e.t);
+    if (stats.claims) {
+      setStat('s-lib', stats.library_queries); setStat('s-web', stats.web_sources);
+      setStat('s-verified', `${stats.verified + stats.qualified}/${stats.claims}`);
+      if (stats.avg_claim_seconds != null) setStat('s-avg', fmt(stats.avg_claim_seconds, 0));
+      setStat('s-cost', '$' + stats.cost_usd.toFixed(3));
+      $('d-ledger').textContent = `${stats.verified} verified · ${stats.qualified} with qualifiers · ${stats.not_verified} not verified · ${stats.needs_review} need review · evidence from the library for ${stats.library_hits} of ${stats.claims} · fastest cited answer ${fmt(stats.fastest_claim_seconds || 0, 0)}, average ${fmt(stats.avg_claim_seconds || 0, 0)} · $${stats.cost_usd.toFixed(3)} at list price`;
+    }
+    $('download').disabled = !Object.keys(results).length;
+    stop(e.t);
+  }
+  if (e.stage === 'error') { $('err').textContent = e.error; stop(); }
+}
+
+function hop(i, cls, label, q, r) {
+  return `<li class="hop ${cls}"><span class="i">${String(i).padStart(2, '0')}</span><div><div class="q"><span class="o ${cls}" style="margin:0 6px 0 0">${label}</span>${q}</div>${r ? `<div class="r">${r}</div>` : ''}</div></li>`;
+}
+function chainFor(r) {
+  const hops = []; let i = 1;
+  for (const t of r.tool_calls || []) {
+    const q = esc(t.arguments && t.arguments.query || JSON.stringify(t.arguments));
+    const titles = (t.returned_titles || []).filter(x => !/^Claim ledger/.test(x)).slice(0, 4).map(esc).join(' · ');
+    hops.push(hop(i++, 'lib', 'turbopuffer', `search “${q}”`, t.error ? `<b>error:</b> ${esc(t.error)}` : `${t.passages} passages → ${titles || 'nothing relevant'}`));
+  }
+  const web = (r.sources || []).filter(s => s.origin === 'web');
+  if (web.length) hops.push(hop(i++, 'web', 'open web', 'Parallel web research', web.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener"><img src="${favicon(host(s.url))}" alt="">${esc(s.title || host(s.url))}</a>`).join(' · ')));
+  else if ((r.verification || {}).evidence_origin === 'private_library') hops.push(hop(i++, 'web', 'open web', 'Not needed', 'The library answered; web research was not required for the excerpt.'));
+  return hops.join('');
+}
+function claimCard(c, i) {
+  const r = results[c.claim_id];
+  const num = `<span class="num">${String(i + 1).padStart(2, '0')}</span>`;
+  if (!r) return `<div class="claim"><div class="head">${num}<div><div class="ct">${esc(c.claim_text_verbatim)}</div><div class="cs">${esc(c.claim_type)} · pending</div></div><span class="v needs_review">…</span></div></div>`;
+  if (r.stage === 'claim_error') return `<div class="claim"><div class="head">${num}<div><div class="ct">${esc(c.claim_text_verbatim)}</div><div class="cs">${esc(r.error)}</div></div><span class="v error">failed</span></div></div>`;
+  const v = r.verification, [ocls, olabel] = ORIGIN[v.evidence_origin] || ['none', v.evidence_origin];
+  const srcUrl = v.library_document_url || v.web_source_url;
+  const lbl = v.label_verdict === 'exceeds_label' ? 'bad' : '';
+  return `<div class="claim">
+    <div class="head">${num}<div><div class="ct">${esc(c.claim_text_verbatim)}</div><div class="cs">${esc(c.claim_type)} · ${esc(c.qualifiers || '')}</div></div>
+      <div><span class="v ${esc(r.verdict.status)}">${esc(r.verdict.label)}</span>${r.seconds != null ? `<div class="secs">${fmt(r.seconds, 0)} · $${(r.cost_usd || 0).toFixed(2)}</div>` : ''}</div></div>
+    <div class="body">
+      <div><h3>Research chain</h3><ol class="chain">${chainFor(r)}</ol></div>
+      <div class="ev"><h3>Evidence</h3>
+        <div><span class="o ${ocls}" style="margin:0">${olabel}</span><span class="o lbl ${lbl}">${esc(nice(v.label_verdict))}</span></div>
+        ${v.excerpt_verbatim ? `<div class="ex ${ocls}">${esc(v.excerpt_verbatim)}</div>` : '<div class="ex none">No excerpt: nothing in the library or on the open web states this figure.</div>'}
+        ${srcUrl ? `<div class="src">${v.library_document_title ? `<b>${esc(v.library_document_title.replace(/ \((publication|fda_label|fda_review|trial_registry|fda_other), .*$/, ''))}</b><br>` : ''}<a href="${esc(srcUrl)}" target="_blank" rel="noopener">${esc(srcUrl)}</a></div>` : ''}
+        ${v.required_qualifiers ? `<div class="qual"><b>Must carry:</b> ${esc(v.required_qualifiers)}</div>` : ''}
+        <div class="why">${esc(v.reasoning)}</div>
+        <div class="verdictline"><span class="v ${esc(r.verdict.status)}">${esc(r.verdict.label)}</span>${esc(r.verdict.why)}</div>
+      </div>
+    </div></div>`;
+}
+function renderLedger() { $('ledger').innerHTML = `<div class="ledger">${claims.map(claimCard).join('')}</div>`; }
+
+function download() {
+  const blob = new Blob([JSON.stringify({ meta, claims, results, stats, exported_at: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `claim-ledger-${meta.product}-${meta.page}.json`; a.click();
+}
+
+async function run() {
+  const product = $('product').value, page = $('page').value, limit = +$('limit').value, processor = $('processor').value;
+  $('err').textContent = '';
+  if (current) current.abort();
+  const ctrl = current = new AbortController();
+  reset(product, page, limit, processor);
+  try {
+    const res = await fetch('/api/substantiate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, page, limit, processor }), signal: ctrl.signal });
+    if (!res.ok) { $('err').textContent = (await res.json().catch(() => ({}))).error || `Request failed (${res.status}).`; stop(); return; }
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) onEvent(JSON.parse(line)); }
+    }
+  } catch (err) { if (err.name !== 'AbortError') { $('err').textContent = 'Could not reach the server. Is server.py running?'; stop(); } }
+  finally { if (current === ctrl) current = null; }
+}
+
+function fillPages() {
+  const p = examples.products.find(x => x.id === $('product').value);
+  $('page').innerHTML = p.pages.map(pg => `<option value="${esc(pg.id)}">${esc(pg.name)}</option>`).join('');
+}
+async function init() {
+  examples = await (await fetch('/examples.json')).json();
+  try {
+    const cfg = await (await fetch('/api/config')).json();
+    $('limit').max = cfg.max_claims; if (+$('limit').value > cfg.max_claims) $('limit').value = cfg.max_claims;
+    if (cfg.public_mode) { $('processor').innerHTML = '<option value="pro">pro</option>'; $('processor').disabled = true; }
+  } catch {}
+  $('product').innerHTML = examples.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  fillPages();
+  $('product').addEventListener('change', fillPages);
+  $('run').addEventListener('click', run);
+  $('download').addEventListener('click', download);
+}
+init();
+</script>
+</body>
+</html>
