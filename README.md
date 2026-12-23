@@ -87,12 +87,13 @@ Quickstarts and starter projects — copy these first.
 
 ### Agents & Search
 
-LLM agents that use Parallel's Search API as a tool with the Vercel AI SDK.
+Agents that use the Parallel Search API or MCP to search the web.
 
 | Recipe | Description | APIs | Stack | Demo |
 | --- | --- | --- | --- | --- |
 | [**Search Agent (Cerebras)**](typescript-recipes/parallel-search-agent-cerebras) | Multi-turn web research agent backed by Cerebras (GPT-OSS / Qwen). Iterative multi-angle searches, full-stack with vanilla JS frontend. | `Search` | Cloudflare Workers · Cerebras · AI SDK | [Live](https://oss.parallel.ai/agent/) |
 | [**Search Agent (Groq)**](typescript-recipes/parallel-search-agent-groq) | Llama 4 Maverick agent with measured Search latency, retrieved context, provider-reported tokens, and configurable cost estimates. | `Search` | Cloudflare Workers · Groq · AI SDK | [Live](https://oss.parallel.ai/agent/) |
+| [**Structured web research with Pydantic AI**](python-recipes/parallel-pydantic-ai) | Extract typed fields and supporting evidence from a Python specification. | `Search` `Extract` `MCP` | Python · Pydantic AI | – |
 
 ### Discovery & Recommendations
 

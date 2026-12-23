@@ -1,0 +1,13 @@
+[project]
+name = "parallel-pydantic-ai"
+version = "0.1.0"
+description = "Search and read a source with Pydantic AI and Parallel."
+requires-python = ">=3.11"
+dependencies = [
+    "parallel-web>=1.10,<2",
+    "pydantic>=2,<3",
+    "pydantic-ai-slim[mcp]==2.83.0",
+]
+
+[tool.uv]
+package = false
