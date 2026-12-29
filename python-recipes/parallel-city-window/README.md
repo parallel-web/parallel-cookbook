@@ -6,6 +6,9 @@ the Raspberry Pi Touch Display 2, in a 3D-printed case.
 
 ![The City Window board for Sydney](docs/screenshot.png)
 
+<img width="3520" height="1980" alt="IMG_8979" src="https://github.com/user-attachments/assets/f61c11d6-257b-41b2-9af0-cdb7bf60c2da" />
+
+
 ## What it shows
 
 Everything on the board comes from [Parallel](https://parallel.ai) APIs:
