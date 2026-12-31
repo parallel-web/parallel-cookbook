@@ -1,0 +1,15 @@
+{
+  "run": { "status": "completed" },
+  "output": {
+    "type": "json",
+    "basis": [
+      { "field": "wal.readers", "citations": [{ "url": "https://www.sqlite.org/isolation.html" }, { "url": "https://www.sqlite.org/wal.html" }] },
+      { "field": "wal.writers", "citations": [{ "url": "https://www.sqlite.org/isolation.html" }, { "url": "https://www.sqlite.org/wal.html" }] },
+      { "field": "rollback.readers", "citations": [{ "url": "https://www.sqlite.org/isolation.html" }, { "url": "https://www.sqlite.org/lockingv3.html" }] },
+      { "field": "rollback.writers", "citations": [{ "url": "https://www.sqlite.org/isolation.html" }, { "url": "https://www.sqlite.org/lockingv3.html" }] },
+      { "field": "wal.sidecars", "citations": [{ "url": "https://www.sqlite.org/wal.html" }] },
+      { "field": "rollback.hot_journals", "citations": [{ "url": "https://www.sqlite.org/lockingv3.html" }] },
+      { "field": "measured_latency", "citations": [] }
+    ]
+  }
+}
