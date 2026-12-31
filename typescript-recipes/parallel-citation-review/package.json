@@ -1,0 +1,13 @@
+{
+  "name": "parallel-citation-review",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test review.test.mts",
+    "init-worker": "primitive-first-worker --init --from ./review.mts#readingList"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.85.2"
+  }
+}
